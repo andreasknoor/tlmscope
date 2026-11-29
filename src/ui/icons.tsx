@@ -15,6 +15,11 @@ const PATHS: Record<IconName, React.ReactNode> = {
   play: <path d="M8 5l11 7-11 7z" />,
   help: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  height: <path d="M3 20l6-9 4 5 3-4 5 8zM15 4v6M12.5 6.5L15 4l2.5 2.5" />,
+  energy: <path d="M13 2L5 13h6l-1 9 8-11h-6z" />,
+  aircraft: <path d="M12 3v18M4 11l8-2 8 2M9 19l3-1 3 1" />,
+  compare: <><path d="M4 20V4M4 20h16M7 14l4-5 3 3 5-6" /><path d="M7 17l4-2 3 1 5-3" strokeDasharray="2 2.5" /></>,
+  code: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
 };
 
 export function Icon({ name, className = "" }: { name: IconName; className?: string }) {

@@ -1,5 +1,10 @@
 {
   "app": {
+    "tabStatus": {
+      "fine": "Ratings on this tab: fine",
+      "look": "Ratings on this tab: worth a look",
+      "problem": "Ratings on this tab: a problem"
+    },
     "sessions": "Sessions",
     "batteries": "Batteries",
     "inventory": "Data inventory",
@@ -171,6 +176,7 @@
     "battery": "Battery",
     "link": "Radio link",
     "aircraft": "Aircraft",
+    "compare": "Compare",
     "raw": "Raw data"
   },
   "overview": {
@@ -707,6 +713,62 @@
     "on": "on",
     "off": "off",
     "hintNoMap": "Every chart follows. Space starts and stops."
+  },
+  "compare": {
+    "value": "Value",
+    "with": "Compare with",
+    "swap": "Swap the two values",
+    "noneSecond": "None (one value only)",
+    "quick": "Quick picks",
+    "picks": {
+      "signalDistance": "Signal & distance",
+      "signalLosses": "Signal & frame losses",
+      "throttleClimb": "Throttle & climb",
+      "currentVoltage": "Current & voltage",
+      "speedHeight": "Speed & height",
+      "currentTemp": "Current & controller temperature"
+    },
+    "groups": {
+      "flight": "Height",
+      "gps": "GPS",
+      "motor": "Motor",
+      "power": "Power supply",
+      "battery": "Battery",
+      "link": "Radio link",
+      "motion": "Movement",
+      "controls": "Transmitter",
+      "status": "Stabilization"
+    },
+    "derived": {
+      "distance": "Distance from the start",
+      "power": "Electrical power"
+    },
+    "perSecond": "{label} per second",
+    "sameScale": "same scale",
+    "leftScale": "left scale",
+    "rightScale": "right scale",
+    "showAll": "Show all",
+    "zoomHint": "Drag across the chart with the mouse to zoom into a stretch; double-click to see the whole session again.",
+    "lowest": "lowest",
+    "highest": "highest",
+    "mean": "average",
+    "noValues": "no values in this stretch",
+    "noOverlap": "One of the two values has no readings in this stretch.",
+    "fewSeconds": "There are too few seconds with both values in this stretch to say how they relate.",
+    "flat": "<b>{label}</b> does not change in this stretch, so there is nothing to compare.",
+    "bothFlat": "Neither value changes in this stretch, so there is nothing to compare.",
+    "together": {
+      "strongSame": "In this stretch the two values <b>clearly rise and fall together</b>.",
+      "someSame": "In this stretch the two values <b>tend to rise and fall together</b>.",
+      "strongOpposite": "In this stretch the two values <b>clearly move in opposite directions</b>: when one rises, the other falls.",
+      "someOpposite": "In this stretch the two values <b>tend to move in opposite directions</b>.",
+      "hardly": "In this stretch the two values <b>hardly move together</b>."
+    },
+    "correlation": "Correlation r = {r} over {n} seconds with both values (1 = always together, −1 = always opposite, 0 = no link). It shows that two values change together, not that one causes the other.",
+    "lowestAt": "lowest at",
+    "highestAt": "highest at",
+    "perSecondNote": "Values are averaged to one per second, as in the other charts. Counters such as frame losses show how many came in each second.",
+    "none": "This session has no values to show in a chart."
   },
   "minmax": {
     "title": "Lowest and highest values",

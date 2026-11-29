@@ -56,7 +56,7 @@ export interface Chrome {
   updated: string;
 }
 
-export type IconName = "summary" | "chart" | "map" | "battery" | "lock" | "usb" | "radio" | "question" | "drop" | "play" | "help" | "x" | "device";
+export type IconName = "summary" | "chart" | "map" | "battery" | "lock" | "usb" | "radio" | "question" | "drop" | "play" | "help" | "x" | "device" | "height" | "energy" | "aircraft" | "compare" | "code";
 
 /** One of the five topics under the drop zone: a link to its own page that also opens a short summary. */
 export interface Tile {

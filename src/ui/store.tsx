@@ -16,7 +16,7 @@ import { makeUnits, type UnitSystem, type Units } from "./units";
 export type View = "sessions" | "batteries" | "inventory";
 /** The tabs of the settings dialog. */
 export type SettingsTab = "display" | "batteries" | "logbook";
-export type Tab = "overview" | "height" | "path" | "energy" | "battery" | "link" | "aircraft" | "raw";
+export type Tab = "overview" | "height" | "path" | "energy" | "battery" | "link" | "aircraft" | "compare" | "raw";
 
 /** One aircraft model in the loaded files. */
 export interface Model {
@@ -63,6 +63,8 @@ export interface Settings {
   logbookAsk: boolean;
   /** True once the hint that points to the logbook was used; it then stays away. */
   logbookHintSeen: boolean;
+  /** The two values last shown on the Compare tab, by channel id; used again where a session has them. */
+  compare: { a: string; b: string | null } | null;
 }
 
 /** Longest battery name accepted. */

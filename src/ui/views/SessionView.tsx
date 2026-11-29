@@ -1,13 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Alert, FeedbackLink, useAirtime } from "../bits";
+import type { Level } from "@/core/analysis/thresholds";
+import type { IconName } from "@/seo/content/types";
+import { Alert, FeedbackLink, LEVEL_COLOR, useAirtime } from "../bits";
 import { DetailBack } from "../DetailLink";
+import { Icon } from "../icons";
 import { dayLabel, duration, timeLabel } from "../format";
 import { KIND_COLOR, ModelBadge, ModelSelect, useModelName } from "../Shell";
 import { useBatteryName, useStore, type Tab } from "../store";
+import { tabLevels } from "../tab-status";
 import { AircraftTab } from "../tabs/Aircraft";
 import { BatteryTab } from "../tabs/Battery";
+import { CompareTab } from "../tabs/Compare";
 import { EnergyTab } from "../tabs/Energy";
 import { HeightTab } from "../tabs/Height";
 import { LinkTab } from "../tabs/Link";
@@ -15,7 +20,12 @@ import { OverviewTab } from "../tabs/Overview";
 import { PathTab } from "../tabs/Path";
 import { RawTab } from "../tabs/Raw";
 
-const TABS: Tab[] = ["overview", "height", "path", "energy", "battery", "link", "aircraft", "raw"];
+const TABS: Tab[] = ["overview", "height", "path", "energy", "battery", "link", "aircraft", "compare", "raw"];
+const TAB_ICON: Record<Tab, IconName> = {
+  overview: "summary", height: "height", path: "map", energy: "energy", battery: "battery", link: "radio", aircraft: "aircraft", compare: "compare", raw: "code",
+};
+/** What the status dot says to a screen reader: the four rating levels in three words. */
+const DOT_WORD: Record<Level, "fine" | "look" | "problem"> = { 4: "fine", 3: "fine", 2: "look", 1: "problem" };
 
 export function SessionView() {
   const t = useTranslations();
@@ -33,6 +43,7 @@ export function SessionView() {
   const pos = visible.findIndex((x) => x.key === e.key);
   const current: Tab = tab === "raw" && !settings.details ? "overview" : tab;
   const isDemo = demo && e.file.fileName.startsWith("demo-");
+  const levels = tabLevels(e.a, settings.details);
 
   return (
     <>
@@ -86,9 +97,15 @@ export function SessionView() {
       ) : (
         <>
           <div className="tabs" role="tablist">
-            {TABS.map((k) => (
-              <button key={k} role="tab" className={k === "raw" ? "lv-more" : ""} aria-selected={current === k} onClick={() => setTab(k)}>{t(`tabs.${k}`)}</button>
-            ))}
+            {TABS.map((k) => {
+              const level = levels[k];
+              return (
+                <button key={k} role="tab" className={k === "raw" ? "lv-more" : ""} aria-selected={current === k} onClick={() => setTab(k)}>
+                  <Icon name={TAB_ICON[k]} />{t(`tabs.${k}`)}
+                  {level && <span className="tdot" style={{ background: LEVEL_COLOR[level] }}><span className="sr-only">{t(`app.tabStatus.${DOT_WORD[level]}`)}</span></span>}
+                </button>
+              );
+            })}
           </div>
           <div className="stack" role="tabpanel">
             <DetailBack />
@@ -99,6 +116,7 @@ export function SessionView() {
             {current === "battery" && <BatteryTab />}
             {current === "link" && <LinkTab />}
             {current === "aircraft" && <AircraftTab />}
+            {current === "compare" && <CompareTab />}
             {current === "raw" && <RawTab />}
           </div>
           <p className="fbnote">{t("feedback.tabNote")} <FeedbackLink entry="tab">{t("feedback.tabLink")}</FeedbackLink></p>

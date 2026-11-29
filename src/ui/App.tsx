@@ -23,7 +23,7 @@ import { decide, EMPTY_LOGBOOK, mergeLogbook, parseLogbook, pendingModels, readL
 import { isCapacity, MAX_BATTERY_NAME, StoreContext, type Detail, type Entry, type Model, type Settings, type SettingsTab, type Store, type Tab, type View } from "./store";
 
 const MESSAGES = { en, de };
-const DEFAULTS: Settings = { details: false, detailsTried: false, locale: "en", filter: "flights", theme: "system", units: "metric", capacities: {}, defaultCapacityMah: null, batteryNames: {}, map: MAP_DEFAULTS, logbook: false, logbookAsk: true, logbookHintSeen: false };
+const DEFAULTS: Settings = { details: false, detailsTried: false, locale: "en", filter: "flights", theme: "system", units: "metric", capacities: {}, defaultCapacityMah: null, batteryNames: {}, map: MAP_DEFAULTS, logbook: false, logbookAsk: true, logbookHintSeen: false, compare: null };
 const SETTINGS_KEY = "tlmscope.settings";
 export const DEMO_FILE = "demo-flight.TLM";
 /** Larger files are refused: real logs are a few MB, and parsing needs several times the file size in memory. */
@@ -63,7 +63,9 @@ function readSettings(initial: Locale): Settings {
     const logbook = saved.logbook === true;
     const logbookAsk = saved.logbookAsk !== false;
     const logbookHintSeen = saved.logbookHintSeen === true;
-    return { details, detailsTried, locale, filter, theme, units, capacities, defaultCapacityMah, batteryNames, map: readMapPrefs(saved.map), logbook, logbookAsk, logbookHintSeen };
+    const c = saved.compare as Record<string, unknown> | null | undefined;
+    const compare = c && typeof c === "object" && typeof c.a === "string" ? { a: c.a, b: typeof c.b === "string" ? c.b : null } : null;
+    return { details, detailsTried, locale, filter, theme, units, capacities, defaultCapacityMah, batteryNames, map: readMapPrefs(saved.map), logbook, logbookAsk, logbookHintSeen, compare };
   } catch {
     return base;
   }

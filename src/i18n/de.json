@@ -1,5 +1,10 @@
 {
   "app": {
+    "tabStatus": {
+      "fine": "Bewertungen auf diesem Tab: in Ordnung",
+      "look": "Bewertungen auf diesem Tab: einen Blick wert",
+      "problem": "Bewertungen auf diesem Tab: ein Problem"
+    },
     "sessions": "Sitzungen",
     "batteries": "Akkus",
     "inventory": "Dateninventar",
@@ -171,6 +176,7 @@
     "battery": "Akku",
     "link": "Funkverbindung",
     "aircraft": "Modell",
+    "compare": "Vergleich",
     "raw": "Rohdaten"
   },
   "overview": {
@@ -707,6 +713,62 @@
     "on": "an",
     "off": "aus",
     "hintNoMap": "Alle Diagramme laufen mit. Leertaste startet und stoppt."
+  },
+  "compare": {
+    "value": "Messwert",
+    "with": "Vergleichen mit",
+    "swap": "Die beiden Werte tauschen",
+    "noneSecond": "Keiner (nur ein Wert)",
+    "quick": "Schnellauswahl",
+    "picks": {
+      "signalDistance": "Signal & Entfernung",
+      "signalLosses": "Signal & Frame Losses",
+      "throttleClimb": "Gas & Steigen",
+      "currentVoltage": "Strom & Spannung",
+      "speedHeight": "Geschwindigkeit & Höhe",
+      "currentTemp": "Strom & Reglertemperatur"
+    },
+    "groups": {
+      "flight": "Höhe",
+      "gps": "GPS",
+      "motor": "Motor",
+      "power": "Stromversorgung",
+      "battery": "Akku",
+      "link": "Funkverbindung",
+      "motion": "Bewegung",
+      "controls": "Sender",
+      "status": "Stabilisierung"
+    },
+    "derived": {
+      "distance": "Entfernung vom Start",
+      "power": "Elektrische Leistung"
+    },
+    "perSecond": "{label} pro Sekunde",
+    "sameScale": "gleiche Skala",
+    "leftScale": "Skala links",
+    "rightScale": "Skala rechts",
+    "showAll": "Alles zeigen",
+    "zoomHint": "Mit der Maus über das Diagramm ziehen, um einen Abschnitt zu vergrößern; Doppelklick zeigt wieder die ganze Session.",
+    "lowest": "tiefster",
+    "highest": "höchster",
+    "mean": "Mittel",
+    "noValues": "keine Werte in diesem Abschnitt",
+    "noOverlap": "Einer der beiden Werte hat in diesem Abschnitt keine Messungen.",
+    "fewSeconds": "In diesem Abschnitt gibt es zu wenige Sekunden mit beiden Werten, um etwas über ihren Zusammenhang zu sagen.",
+    "flat": "<b>{label}</b> ändert sich in diesem Abschnitt nicht, es gibt also nichts zu vergleichen.",
+    "bothFlat": "Keiner der beiden Werte ändert sich in diesem Abschnitt, es gibt also nichts zu vergleichen.",
+    "together": {
+      "strongSame": "In diesem Abschnitt <b>steigen und fallen die beiden Werte deutlich gemeinsam</b>.",
+      "someSame": "In diesem Abschnitt <b>steigen und fallen die beiden Werte eher gemeinsam</b>.",
+      "strongOpposite": "In diesem Abschnitt <b>bewegen sich die beiden Werte deutlich gegenläufig</b>: Steigt der eine, fällt der andere.",
+      "someOpposite": "In diesem Abschnitt <b>bewegen sich die beiden Werte eher gegenläufig</b>.",
+      "hardly": "In diesem Abschnitt <b>hängen die beiden Werte kaum zusammen</b>."
+    },
+    "correlation": "Korrelation r = {r} über {n} Sekunden mit beiden Werten (1 = immer gemeinsam, −1 = immer gegenläufig, 0 = kein Zusammenhang). Sie zeigt, dass sich zwei Werte gemeinsam ändern, nicht, dass der eine den anderen verursacht.",
+    "lowestAt": "am tiefsten bei",
+    "highestAt": "am höchsten bei",
+    "perSecondNote": "Die Werte sind wie in den anderen Diagrammen auf einen pro Sekunde gemittelt. Zähler wie die Frame Losses zeigen, wie viele in jeder Sekunde dazukamen.",
+    "none": "Diese Session hat keine Werte, die sich in einem Diagramm zeigen lassen."
   },
   "minmax": {
     "title": "Tiefst- und Höchstwerte",

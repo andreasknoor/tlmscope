@@ -20,6 +20,10 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.30", date: "2026-11-29", changes: [
+    ["new", "Compare tab: any two values of a session in one chart, each with its own scale.", "highlight"],
+    ["new", "Session tabs are larger buttons with icons; a coloured dot shows the ratings on each tab."],
+  ] },
   { version: "2.29", date: "2026-11-27", changes: [["new", "A quiet \"Buy me a coffee\" link in the footer, the feedback dialog and the FAQ."]] },
   { version: "2.28", date: "2026-11-24", changes: [["new", "FAQ: how to learn new flight manoeuvres, with StickScope as one example."]] },
   { version: "2.27", date: "2026-11-24", changes: [["new", "Link to StickScope, a slow-motion trainer for 3D figures, in the footer and the guide on telemetry."]] },

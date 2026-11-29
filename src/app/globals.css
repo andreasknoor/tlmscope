@@ -265,9 +265,38 @@ kbd { font: 500 11px var(--code); border: 1px solid var(--line); border-bottom-w
 .btn.primary:hover:not(:disabled) { color: var(--surface); filter: brightness(1.1); }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--sunken); border: 1px solid var(--line); color: var(--ink-2); }
 
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-.tabs button { border: 0; background: none; padding: 9px 14px; cursor: pointer; font-weight: 600; color: var(--ink-2); border-bottom: 2px solid transparent; white-space: nowrap; }
-.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+/* Session tabs: bordered buttons with an icon above the label, so they read as controls; a dot shows the worst rating on the tab. */
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(86px, 1fr); gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.tabs button { position: relative; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 6px 7px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+.tabs button .icon { color: var(--ink-3); }
+.tabs button:hover { border-color: var(--accent); color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.tabs button[aria-selected="true"] .icon { color: var(--accent); }
+.tabs .tdot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; }
+
+/* Compare tab */
+.cmp-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: end; }
+.cmp-fields .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cmp-fields .lbl { display: flex; align-items: center; gap: 6px; }
+.cmp-fields i, .cmp-row i, .cmp-legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+.cmp-fields select { width: 100%; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); color: var(--ink); font: inherit; font-weight: 600; }
+.cmp-fields .iconbtn.sq { padding: 6px 10px; font-size: 16px; }
+.cmp-quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.cmp-quick .lbl { margin-right: 4px; }
+.cmp-quick .chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 99px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.cmp-quick .chip:hover { border-color: var(--accent); }
+.cmp-quick .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chart.cmp .ch { height: auto; min-height: 26px; flex-wrap: wrap; row-gap: 4px; }
+.chart.cmp .cmp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; white-space: normal; font-size: 15px; }
+.cmp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cmp-legend small { font-family: system-ui, sans-serif; font-weight: 400; font-size: 12px; color: var(--ink-3); }
+.cmp-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cmp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 16px; }
+.cmp-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.cmp-row .hint { margin-left: 4px; }
+.cmp-verdict { margin: 10px 0 0; font-size: 15px; }
+.cmp-details p { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+@media (max-width: 640px) { .cmp-fields { grid-template-columns: 1fr; } .cmp-fields .iconbtn.sq { justify-self: start; } }
 
 .summary { font-size: 18px; line-height: 1.5; max-width: 70ch; color: var(--ink); }
 .summary b { font-weight: 700; }

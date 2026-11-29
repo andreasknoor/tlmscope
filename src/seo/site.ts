@@ -29,6 +29,7 @@ export const FEATURES = [
   "Battery ageing across flights",
   "Total flight time per model and CSV export of the session list",
   "Frame losses and holds marked on the 3D flight path, with a signal and frame loss chart below the map",
+  "Compare any two values of a session in one chart (for example signal and distance, or current and voltage), with zoom and the lowest, highest and average value in view",
   "Simulator sessions (Spektrum WS3000 dongle) recognised, with the simulator time summed up separately",
   "Optional logbook in the browser (off by default): flight and simulator time over every file opened, per model and year, with backup and CSV export",
   "Works offline after the first visit",
