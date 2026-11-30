@@ -1,15 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { Level } from "@/core/analysis/thresholds";
 import type { IconName } from "@/seo/content/types";
-import { Alert, FeedbackLink, LEVEL_COLOR, useAirtime } from "../bits";
+import { Alert, FeedbackLink, LEVEL_COLOR, useAirtime, useLevelWord } from "../bits";
 import { DetailBack } from "../DetailLink";
 import { Icon } from "../icons";
 import { dayLabel, duration, timeLabel } from "../format";
 import { KIND_COLOR, ModelBadge, ModelSelect, useModelName } from "../Shell";
 import { useBatteryName, useStore, type Tab } from "../store";
-import { tabLevels } from "../tab-status";
+import { tabMarks } from "../tab-status";
 import { AircraftTab } from "../tabs/Aircraft";
 import { BatteryTab } from "../tabs/Battery";
 import { CompareTab } from "../tabs/Compare";
@@ -24,8 +23,6 @@ const TABS: Tab[] = ["overview", "height", "path", "energy", "battery", "link", 
 const TAB_ICON: Record<Tab, IconName> = {
   overview: "summary", height: "height", path: "map", energy: "energy", battery: "battery", link: "radio", aircraft: "aircraft", compare: "compare", raw: "code",
 };
-/** What the status dot says to a screen reader: the four rating levels in three words. */
-const DOT_WORD: Record<Level, "fine" | "look" | "problem"> = { 4: "fine", 3: "fine", 2: "look", 1: "problem" };
 
 export function SessionView() {
   const t = useTranslations();
@@ -33,6 +30,7 @@ export function SessionView() {
   const batteryName = useBatteryName();
   const modelName = useModelName();
   const airtime = useAirtime();
+  const word = useLevelWord();
   if (!e) return null;
   const multi = models.length > 1;
   const ownFlights = entries.filter((x) => x.model === e.model && x.a.kind === "flight");
@@ -43,7 +41,9 @@ export function SessionView() {
   const pos = visible.findIndex((x) => x.key === e.key);
   const current: Tab = tab === "raw" && !settings.details ? "overview" : tab;
   const isDemo = demo && e.file.fileName.startsWith("demo-");
-  const levels = tabLevels(e.a, settings.details);
+  const marks = tabMarks(e.a, settings.details);
+  // The "!" names the ratings behind it with the words their cards use, e.g. "Radio link: Critical".
+  const markNote = (k: Tab) => marks[k]?.ratings.map((r) => `${t(`rating.${r.name}`)}: ${r.word ? t(`rating.${r.word}`) : word(r.scale, r.level)}`).join(" · ");
 
   return (
     <>
@@ -98,11 +98,13 @@ export function SessionView() {
         <>
           <div className="tabs" role="tablist">
             {TABS.map((k) => {
-              const level = levels[k];
+              const mark = marks[k];
+              const note = markNote(k);
               return (
-                <button key={k} role="tab" className={k === "raw" ? "lv-more" : ""} aria-selected={current === k} onClick={() => setTab(k)}>
+                <button key={k} role="tab" className={k === "raw" ? "lv-more" : ""} aria-selected={current === k} onClick={() => setTab(k)} title={note}>
                   <Icon name={TAB_ICON[k]} />{t(`tabs.${k}`)}
-                  {level && <span className="tdot" style={{ background: LEVEL_COLOR[level] }}><span className="sr-only">{t(`app.tabStatus.${DOT_WORD[level]}`)}</span></span>}
+                  {mark && <span className="tmark" style={{ background: LEVEL_COLOR[mark.level] }} aria-hidden="true">!</span>}
+                  {note && <span className="sr-only">{note}</span>}
                 </button>
               );
             })}

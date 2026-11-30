@@ -272,7 +272,7 @@ kbd { font: 500 11px var(--code); border: 1px solid var(--line); border-bottom-w
 .tabs button:hover { border-color: var(--accent); color: var(--ink); }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 .tabs button[aria-selected="true"] .icon { color: var(--accent); }
-.tabs .tdot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; }
+.tabs .tmark { position: absolute; top: 5px; right: 6px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; }
 
 /* Compare tab */
 .cmp-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: end; }

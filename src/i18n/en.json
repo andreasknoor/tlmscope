@@ -1,10 +1,5 @@
 {
   "app": {
-    "tabStatus": {
-      "fine": "Ratings on this tab: fine",
-      "look": "Ratings on this tab: worth a look",
-      "problem": "Ratings on this tab: a problem"
-    },
     "sessions": "Sessions",
     "batteries": "Batteries",
     "inventory": "Data inventory",

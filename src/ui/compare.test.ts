@@ -3,7 +3,7 @@ import { parseLog } from "../core/adapters/registry.ts";
 import { analyseSession } from "../core/analysis/index.ts";
 import { demoFlightTlm } from "../core/demo/demo-flight.ts";
 import { choosePair, compareSeries, compareValues, correlation, DERIVED, together, windowStats } from "./compare";
-import { tabLevels } from "./tab-status";
+import { tabMarks } from "./tab-status";
 
 const demo = () => analyseSession(parseLog(demoFlightTlm(), "demo-flight.TLM").sessions[0]);
 
@@ -63,13 +63,19 @@ describe("window statistics and correlation", () => {
   });
 });
 
-describe("tab status dots", () => {
-  it("colours only tabs with ratings, with the worst level among them", () => {
+describe("tab marks", () => {
+  it("mark only tabs with weak ratings, naming them worst first", () => {
     const a = demo();
-    const l = tabLevels(a, false);
-    expect(l.overview).toBeUndefined();
-    expect(l.compare).toBeUndefined();
+    const m = tabMarks(a, false);
+    expect(m.overview).toBeUndefined();
+    expect(m.compare).toBeUndefined();
+    for (const mark of Object.values(m)) {
+      expect(mark!.ratings.length).toBeGreaterThan(0);
+      expect(mark!.ratings.every((r) => r.level <= 2)).toBe(true);
+      expect(mark!.level).toBe(mark!.ratings[0].level);
+    }
     const link = [a.link, a.signal].map((r) => (r.available ? r.value.overall?.level : undefined)).filter((x) => x != null) as number[];
-    expect(l.link).toBe(Math.min(...link));
+    if (Math.min(...link) <= 2) expect(m.link!.level).toBe(Math.min(...link));
+    else expect(m.link).toBeUndefined();
   });
 });

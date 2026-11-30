@@ -20,6 +20,10 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.31", date: "2026-11-30", changes: [
+    ["fix", "Tabs show \"!\" only where a rating is worth a look; hovering names the rating."],
+    ["fix", "German: the receiver rating is called \"Empfängerversorgung\" (it rates the voltage, not the current)."],
+  ] },
   { version: "2.30", date: "2026-11-29", changes: [
     ["new", "Compare tab: any two values of a session in one chart, each with its own scale.", "highlight"],
     ["new", "Session tabs are larger buttons with icons; a coloured dot shows the ratings on each tab."],

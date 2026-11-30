@@ -1,10 +1,5 @@
 {
   "app": {
-    "tabStatus": {
-      "fine": "Bewertungen auf diesem Tab: in Ordnung",
-      "look": "Bewertungen auf diesem Tab: einen Blick wert",
-      "problem": "Bewertungen auf diesem Tab: ein Problem"
-    },
     "sessions": "Sitzungen",
     "batteries": "Akkus",
     "inventory": "Dateninventar",
@@ -269,7 +264,7 @@
     "escMax": "Regler max. (kein Herstellerwert veröffentlicht)",
     "becMax": "BEC max.",
     "battMax": "Akku max.",
-    "rx": "Empfängerstrom",
+    "rx": "Empfängerversorgung",
     "rxHint": "Spannung für Empfänger und Servos, ohne die Momente beim Ein- und Ausschalten.",
     "levelsRx": "≥ 5,2 stabil · ≥ 4,8 OK · ≥ 4,0 Einbrüche (V)",
     "levelsRxNote": "Laut den Spektrum-Handbüchern soll die Spannung unter Last über 4,8 V bleiben; unter 3,5 V fällt der Empfänger aus. 5,2 V und 4,0 V sind Zwischenstufen von TLMscope.",
