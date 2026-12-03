@@ -122,41 +122,71 @@ export function blips(id: ChannelId, t: ArrayLike<number>, v: ArrayLike<number>)
   return found;
 }
 
+/** A field with readings in no more than this share of the packets is a receiver that is not there. */
+const MAX_STRAY = 0.05;
+
+/** Short runs of readings in a field that is otherwise empty. */
+export function strays(v: ArrayLike<number>): number[] {
+  const found: number[] = [];
+  let known = 0;
+  for (let i = 0; i < v.length; ) {
+    if (Number.isNaN(v[i])) {
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end < v.length && !Number.isNaN(v[end])) end++;
+    known += end - i;
+    if (i > 0 && end < v.length && end - i <= MAX_BLIP) for (let k = i; k < end; k++) found.push(k);
+    i = end;
+  }
+  return known <= v.length * MAX_STRAY ? found : [];
+}
+
 /**
- * Takes foreign values and single bad readings out of the link counters (raw device values): single readings where most are fine,
- * otherwise the channel. Returns the number of channels removed.
+ * Takes foreign values and bad readings out of the link counters (raw device values): single packets where
+ * most are fine, otherwise the channel. A bad reading in one counter means that the packet holds other data,
+ * so all its counters go; the receiver voltage in it is right and stays. Returns the number of channels removed.
  */
 export function cleanLinkCounters(channels: Map<ChannelId, Channel>): number {
   const foreign: ChannelId[] = [];
+  const bad = new Set<number>();
   for (const id of LINK_COUNTERS) {
     const ch = channels.get(id);
     if (!ch || strangeStepsBack(ch.v) < MIN_STEPS_BACK) continue;
     const keep = risingPart(ch.v);
+    const out: number[] = [];
     let known = 0;
-    let kept = 0;
     for (let i = 0; i < ch.v.length; i++) {
-      if (!Number.isNaN(ch.v[i])) known++;
-      if (keep[i]) kept++;
+      if (Number.isNaN(ch.v[i])) continue;
+      known++;
+      if (!keep[i]) out.push(i);
     }
-    if (kept < known * MIN_KEPT) {
-      foreign.push(id);
-      continue;
-    }
-    for (let i = 0; i < ch.v.length; i++) {
-      if (keep[i] || Number.isNaN(ch.v[i])) continue;
-      ch.v[i] = NaN;
-      ch.q[i] |= Q.NO_DATA;
-    }
+    if (known - out.length < known * MIN_KEPT) foreign.push(id);
+    else for (const i of out) bad.add(i);
   }
   const remove = foreign.length >= MAX_FOREIGN ? LINK_COUNTERS.filter((id) => channels.has(id)) : foreign;
   for (const id of remove) channels.delete(id);
+  const drop = (): void => {
+    for (const id of LINK_COUNTERS) {
+      const ch = channels.get(id);
+      if (!ch) continue;
+      for (const i of bad) {
+        ch.v[i] = NaN;
+        ch.q[i] |= Q.NO_DATA;
+      }
+    }
+  };
+  // All counters come from the same packets, so an index means the same packet in each of them.
+  drop();
   for (const id of LINK_COUNTERS) {
     const ch = channels.get(id);
     if (!ch) continue;
-    for (const i of blips(id, ch.t, ch.v)) {
-      ch.v[i] = NaN;
-      ch.q[i] |= Q.NO_DATA;
-    }
+    for (const i of blips(id, ch.t, ch.v)) bad.add(i);
+    for (const i of strays(ch.v)) bad.add(i);
   }
+  drop();
+  // Nothing left: the receiver was never there.
+  for (const id of LINK_COUNTERS) if (channels.get(id)?.v.every((x) => Number.isNaN(x))) channels.delete(id);
   return remove.length;
 }

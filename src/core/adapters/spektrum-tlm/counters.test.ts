@@ -33,3 +33,35 @@ describe("single bad readings in link counters", () => {
     expect(total([...flat(0), 1, ...flat(0)], "holds")).toBe(1);
   });
 });
+
+describe("flight log packets with other data in them", () => {
+  const NONE = NaN;
+  const run = (fields: Record<string, number[]>) => {
+    const channels = new Map<ChannelId, Channel>();
+    for (const [id, values] of Object.entries(fields)) {
+      channels.set(id as ChannelId, { t: Float64Array.from(values, (_, i) => i / 10), v: Float64Array.from(values), q: new Uint8Array(values.length) } as unknown as Channel);
+    }
+    cleanLinkCounters(channels);
+    return channels;
+  };
+  const last = (ch: Channel | undefined) => Math.max(...[...toSessionCounter(ch!.v)].filter((x) => !Number.isNaN(x)));
+
+  it("drops all counters of the packet when one of them is bad", () => {
+    const c = run({ "fades.a": [...flat(5), 9000, ...flat(5)], holds: [...flat(0), 1, ...flat(0)] });
+    expect(last(c.get("fades.a"))).toBe(0);
+    expect(last(c.get("holds"))).toBe(0);
+    expect(c.get("holds")!.v.filter((x) => Number.isNaN(x)).length).toBe(1);
+  });
+  it("drops a receiver that only shows up in stray packets, and what else these hold", () => {
+    const gap = flat(NONE, 100);
+    const c = run({ "fades.b": [...gap, 12000, ...gap, 25000, ...gap], holds: [...flat(0, 100), 1, ...flat(0, 201)] });
+    expect(c.has("fades.b")).toBe(false);
+    expect(last(c.get("holds"))).toBe(0);
+  });
+  it("keeps a receiver that is there now and then, and growth right after a bad packet", () => {
+    const c = run({ "fades.b": [...flat(NONE), ...flat(3), ...flat(NONE), ...flat(7), ...flat(NONE)], "fades.a": [...flat(5), 9000, ...flat(8, 119)], holds: [...flat(0), 1, ...flat(1, 119)] });
+    expect(last(c.get("fades.b"))).toBe(4);
+    expect(last(c.get("fades.a"))).toBe(3);
+    expect(last(c.get("holds"))).toBe(1);
+  });
+});

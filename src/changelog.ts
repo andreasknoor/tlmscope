@@ -20,6 +20,9 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.39", date: "2026-12-03", changes: [
+    ["fix", "Bad link packets are left out whole and no longer show fades, holds or receivers that are not there."],
+  ] },
   { version: "2.38", date: "2026-12-03", changes: [
     ["fix", "Single bad readings in the fade, frame loss and hold counters no longer show up as large spikes."],
   ] },
