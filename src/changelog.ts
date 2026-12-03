@@ -20,6 +20,12 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.33", date: "2026-12-03", changes: [
+    ["fix", "Link counters holding values of other sensors are left out instead of shown as fades."],
+    ["fix", "ESC temperatures, ESC voltages and link counters: more no-data values are recognised."],
+    ["new", "Signal quality from receivers of other makes that send a percentage."],
+    ["new", "Data inventory: receiver uptime, second antenna and height set to zero."],
+  ] },
   { version: "2.32", date: "2026-12-03", changes: [
     ["fix", "Logs with a height reset or longer header blocks are now read to the end."],
     ["fix", "Logs the transmitter kept restarting are put back together."],

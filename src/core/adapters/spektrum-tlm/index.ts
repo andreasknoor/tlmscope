@@ -3,6 +3,7 @@ import { normaliseSession, toSessionCounter } from "../../model/normalise.ts";
 import type { BatteryIdentity, LogAdapter, LogFile, ParseWarning, RawFieldStat, RawStream, Session } from "../../model/types.ts";
 import { readBlocks, PACKET_SIZE, type RawSession } from "./blocks.ts";
 import { ascii, bcdLe, hex, u16le } from "./bytes.ts";
+import { cleanLinkCounters, percentInsteadOfFades } from "./counters.ts";
 import { GPS_FIX_CATEGORIES, GPS_FLAG, KNOWN_UNDECODED, movedSensors, SENSORS, streamKey, unwrapPacket, type Field } from "./sensors.ts";
 
 const FORMAT = "Spektrum TLM";
@@ -189,7 +190,10 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
 
   // build channels
   const channels = set.build();
-  if (noSensor(channels.get("temperature.battery"))) channels.delete("temperature.battery");
+  for (const id of ["temperature.battery", "temperature.esc", "temperature.bec"]) if (noSensor(channels.get(id))) channels.delete(id);
+  percentInsteadOfFades(channels);
+  const foreign = cleanLinkCounters(channels);
+  if (foreign) warnings.push({ code: "foreign-link-counters", message: `${foreign} link counters go up and down; they hold values of other sensors and are left out.`, session: rs.index });
   for (const ch of channels.values()) {
     if (ch.kind === "counter") {
       ch.rawCounter = { t: ch.t, v: ch.v };

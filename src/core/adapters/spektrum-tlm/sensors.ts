@@ -1,4 +1,5 @@
 import type { ChannelId, Unit } from "../../model/types.ts";
+import { MAX_COUNT } from "./counters.ts";
 import { isAddressed } from "./ids.ts";
 import { bcdLe, i16be, i8, u16be, u16le, u32le } from "./bytes.ts";
 
@@ -30,6 +31,12 @@ export interface SensorDef {
 
 const none16 = (v: number, scale: number) => (v === 0xffff ? null : v * scale);
 const none8 = (v: number, scale: number) => (v === 0xff ? null : v * scale);
+/** Counters: 0xFFFF, 0xFFFE, 0x8000 and 0x7FFF mean no data; nothing near them is a believable count. */
+const count16 = (v: number) => (v >= MAX_COUNT ? null : v);
+/** ESC temperatures in 0.1 °C. Above 250 °C it is a no-data value (0xFFFF, 0xFF7F …). */
+const escTemp = (v: number) => (v > 2500 ? null : r(v * 0.1));
+/** Voltages of a device that is powered by them: 0 means not measured. */
+const positive = (v: number | null) => (v === 0 ? null : v);
 const r = (v: number | null, d = 3) => (v === null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
 const SWITCHES = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -103,12 +110,12 @@ export const SENSORS: Record<string, SensorDef> = {
     understood: "full",
     decode: (p) => [
       { name: "Motor speed (electrical)", unit: "1/min", value: none16(u16be(p, 2), 10), channel: "rpm_electrical" },
-      { name: "Input voltage", unit: "V", value: r(none16(u16be(p, 4), 0.01)), channel: "pack_voltage" },
-      { name: "Controller temperature", unit: "°C", value: r(none16(u16be(p, 6), 0.1)), channel: "temperature.esc" },
+      { name: "Input voltage", unit: "V", value: positive(r(none16(u16be(p, 4), 0.01))), channel: "pack_voltage" },
+      { name: "Controller temperature", unit: "°C", value: escTemp(u16be(p, 6)), channel: "temperature.esc" },
       { name: "Motor current", unit: "A", value: r(none16(u16be(p, 8), 0.01)), channel: "motor_current" },
-      { name: "BEC temperature", unit: "°C", value: r(none16(u16be(p, 10), 0.1)), channel: "temperature.bec" },
+      { name: "BEC temperature", unit: "°C", value: escTemp(u16be(p, 10)), channel: "temperature.bec" },
       { name: "BEC current", unit: "A", value: r(none8(p[12], 0.1)), channel: "bec_current" },
-      { name: "BEC voltage", unit: "V", value: r(none8(p[13], 0.05)), channel: "bec_voltage" },
+      { name: "BEC voltage", unit: "V", value: positive(r(none8(p[13], 0.05))), channel: "bec_voltage" },
       { name: "Throttle", unit: "%", value: none8(p[14], 0.5), channel: "throttle_output" },
       { name: "Power output", unit: "%", value: none8(p[15], 0.5), channel: "power_output" },
     ],
@@ -132,7 +139,7 @@ export const SENSORS: Record<string, SensorDef> = {
   "0x7f": {
     label: "Flight log (link quality)",
     understood: "full",
-    note: "Counters are cumulative since receiver power-up; channels hold counts since session start.",
+    note: "Counters are cumulative since receiver power-up; channels hold counts since session start. Some receivers fill the counters with the last packet of another sensor; counters that go down again are left out.",
     decode: (p) => decodeFlightLog(p),
   },
   "0xff": {
@@ -144,7 +151,7 @@ export const SENSORS: Record<string, SensorDef> = {
   "0x7e": {
     label: "RPM / signal",
     understood: "partial",
-    note: "Offset 8 = signal in dBm, offset 9 = signal in % (meaning unverified). −128 dBm (0x80) with 0 % turns up a few times per flight on some receivers and means no value. Offset 14 counts seconds (Supra log: 48 → 581 in 533 s), most likely the receiver's time since power-on.",
+    note: "Offsets 8 and 9: each below −1 is dBm, above 0 percent, 0 or −1 no data. Newer receivers send dBm and percent, older ones the dBm of two antennas. −128 dBm (0x80) with 0 % turns up a few times per flight on some receivers and means no value. Offset 14: bits 0–14 are the receiver's time since power-on in seconds (checked: it keeps pace with the timestamps), bit 15 marks a fast boot, 0 means no data.",
     decode: (p) => decodeRpm(p),
   },
   "0xfe": {
@@ -276,8 +283,8 @@ export const SENSORS: Record<string, SensorDef> = {
   },
   "0x7c": {
     label: "Clock",
-    understood: "partial",
-    note: "Bytes 8–11: Unix time (seconds, little-endian) once per session. Other bytes always zero in the samples.",
+    understood: "full",
+    note: "Bytes 8–15: Unix time (seconds, little-endian, 64 bits; the upper half is zero until 2106) once per session.",
     decode: (p) => [{ name: "Start time (Unix)", unit: "s", value: u32le(p, 8) }],
   },
   "0x16": {
@@ -295,7 +302,7 @@ export const SENSORS: Record<string, SensorDef> = {
   "0x7a/1": {
     label: "Transmitter stick positions",
     understood: "partial",
-    note: "Only in AutoLog files. Signed 12-bit values (−2047…2047), little-endian, 5 to 35 per second depending on the log. Offset 4 is the throttle stick (matches the ESC throttle, r = 0.88). In flight, offset 6 follows the pitch rate (elevator), offset 8 the roll rate (aileron) and offset 10 the yaw rate (rudder), checked on several models. The values reach ±2047 with low rates as well, so they are the stick positions before dual rates and expo. The sign against the gyro differs between installations (opposite on two receivers of the same type), so stick directions cannot be taken from the gyro. Offsets 2, 12 and 14 are analog controls (knobs or levers): they jitter by a few units like a potentiometer and sit anywhere in the range. On some transmitters 12 and 14 stay at 0 or −2047; in other logs offset 12 is moved in steps during the flight. Receiver channels such as a flight mode channel are not in this packet.",
+    note: "Only in AutoLog files. Signed 12-bit values (−2047…2047), little-endian, 5 to 35 per second depending on the log. Offset 4 is the throttle stick (matches the ESC throttle on several models and receivers, r up to 1.0). In flight, offset 6 follows the pitch rate (elevator), offset 8 the roll rate (aileron) and offset 10 the yaw rate (rudder), checked on several models. The values reach ±2047 with low rates as well, so they are the stick positions before dual rates and expo. The sign against the gyro differs between installations (opposite on two receivers of the same type), so stick directions cannot be taken from the gyro. Offsets 2, 12 and 14 are analog controls (knobs or levers): they jitter by a few units like a potentiometer and sit anywhere in the range. On some transmitters 12 and 14 stay at 0 or −2047; in other logs offset 12 is moved in steps during the flight. Receiver channels such as a flight mode channel are not in this packet.",
     decode: (p) => {
       const v = (o: number) => (((p[o] | (p[o + 1] << 8)) << 16) >> 16);
       return [
@@ -320,33 +327,45 @@ export const SENSORS: Record<string, SensorDef> = {
       { name: "Throttle hold (bit 14)", unit: "", value: (p[3] >> 6) & 1 },
     ],
   },
+  "0x7b": {
+    label: "Altitude zero set",
+    understood: "full",
+    note: "Written when the pilot sets the height to zero at the transmitter. Bytes 4–7: the height that counts as zero from then on (signed, little-endian, 0.1 m; it equals the vario height at that moment). The recorded heights themselves do not change.",
+    decode: (p) => [{ name: "Height set as zero", unit: "m", value: (p[4] | (p[5] << 8) | (p[6] << 16) | (p[7] << 24)) / 10 }],
+  },
   "0x00": { label: "Empty slot", understood: "none", note: "No sensor id. Mostly zeros; some records carry fragments of other packets.", decode: () => [] },
 };
 
 /** RPM packet (0x7E, and 0xFE from short-range telemetry). */
 function decodeRpm(p: Uint8Array): Field[] {
-  const dbm = i8(p, 8);
-  const pct = i8(p, 9);
+  // Each byte on its own: below −1 = dBm, above 0 = percent, 0 and −1 = no data. −128 comes with 0 % and means no data too.
+  const a = i8(p, 8);
+  const b = i8(p, 9);
+  const dbm = (v: number) => (v < -1 && v > -128 ? v : null);
+  const pct = (v: number) => (v > 0 && v <= 100 ? v : null);
   const temp = i16be(p, 6);
+  const uptime = u16be(p, 14);
   return [
-    { name: "Signal", unit: "dBm", value: dbm < -1 && dbm > -128 ? dbm : null, channel: "signal_dbm" },
-    { name: "Signal quality", unit: "%", value: pct > 0 ? pct : null, channel: "signal_quality" },
+    { name: "Signal", unit: "dBm", value: dbm(a), channel: "signal_dbm" },
+    { name: "Signal quality", unit: "%", value: pct(b) ?? pct(a), channel: "signal_quality" },
+    { name: "Signal, second antenna", unit: "dBm", value: dbm(b) },
     { name: "Pulse time", unit: "µs", value: none16(u16be(p, 2), 1) },
     { name: "Voltage", unit: "V", value: r(none16(u16be(p, 4), 0.01)) },
     { name: "Temperature", unit: "°F", value: temp === 0x7fff ? null : temp },
-    { name: "Unknown counter @14", unit: "?", value: u16be(p, 14), channel: "raw:spektrum.0x7e.u16@14" },
+    { name: "Receiver uptime", unit: "s", value: uptime === 0 ? null : uptime & 0x7fff, channel: "raw:spektrum.0x7e.u16@14" },
+    { name: "Restarted in flight (fast boot)", unit: "", value: uptime === 0 ? null : uptime >> 15 },
   ];
 }
 
 /** Flight log layout (0x7F, and 0xFF from some receivers). Big-endian, 0xFFFF = no data. */
 function decodeFlightLog(p: Uint8Array): Field[] {
   return [
-    { name: "Fades A", unit: "count", value: none16(u16be(p, 2), 1), channel: "fades.a", counter: true },
-    { name: "Fades B", unit: "count", value: none16(u16be(p, 4), 1), channel: "fades.b", counter: true },
-    { name: "Fades L", unit: "count", value: none16(u16be(p, 6), 1), channel: "fades.l", counter: true },
-    { name: "Fades R", unit: "count", value: none16(u16be(p, 8), 1), channel: "fades.r", counter: true },
-    { name: "Frame losses", unit: "count", value: none16(u16be(p, 10), 1), channel: "frame_losses", counter: true },
-    { name: "Holds", unit: "count", value: none16(u16be(p, 12), 1), channel: "holds", counter: true },
+    { name: "Fades A", unit: "count", value: count16(u16be(p, 2)), channel: "fades.a", counter: true },
+    { name: "Fades B", unit: "count", value: count16(u16be(p, 4)), channel: "fades.b", counter: true },
+    { name: "Fades L", unit: "count", value: count16(u16be(p, 6)), channel: "fades.l", counter: true },
+    { name: "Fades R", unit: "count", value: count16(u16be(p, 8)), channel: "fades.r", counter: true },
+    { name: "Frame losses", unit: "count", value: count16(u16be(p, 10)), channel: "frame_losses", counter: true },
+    { name: "Holds", unit: "count", value: count16(u16be(p, 12)), channel: "holds", counter: true },
     // A receiver that sends cannot be at 0 V: simulator dongles (WS3000) send 0 for "no reading".
     { name: "Receiver voltage", unit: "V", value: u16be(p, 14) === 0 ? null : r(none16(u16be(p, 14), 0.01)), channel: "rx_voltage" },
   ];
@@ -379,7 +398,6 @@ export const KNOWN_UNDECODED: Record<string, string> = {
   "0x59": "Multi-cylinder temperature",
   "0x6b": "Unknown 0x6b",
   "0x76": "Unknown 0x76",
-  "0x7b": "Altitude zero set",
   "0x27/0x27": "Remote ID module text (probably its ID)",
 };
 
