@@ -20,6 +20,9 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.38", date: "2026-12-03", changes: [
+    ["fix", "Single bad readings in the fade, frame loss and hold counters no longer show up as large spikes."],
+  ] },
   { version: "2.37", date: "2026-12-03", changes: [
     ["new", "PowerBox, turbine and fuel flow sensors in the Compare tab.", "highlight"],
     ["new", "AS3X gains of older receivers in the Compare tab."],

@@ -83,8 +83,47 @@ export function risingPart(v: ArrayLike<number>): boolean[] {
   return keep;
 }
 
+/** A bad reading is over after this many readings, and after this many seconds. */
+const MAX_BLIP = 3;
+const MAX_BLIP_S = 5;
+
+/** The most a counter can really grow in `dt` seconds (frames come at most every 5.5 ms, a hold takes 45 of them). */
+const mostIn = (id: ChannelId, dt: number): number => (id === "holds" ? 1 + 4 * dt : 2 + 182 * dt);
+
 /**
- * Takes foreign values out of the link counters (raw device values): single readings where most are fine,
+ * Readings that leave the count, up or down, and come back to it at once (29, 140, 29). After a restart of the
+ * receiver the count stays low instead. A count of 0 that returns to 0 could be a restart; it is a bad reading
+ * only if the count grew faster than it can.
+ */
+export function blips(id: ChannelId, t: ArrayLike<number>, v: ArrayLike<number>): number[] {
+  const found: number[] = [];
+  const known: number[] = [];
+  for (let i = 0; i < v.length; i++) if (!Number.isNaN(v[i])) known.push(i);
+  for (let k = 1; k < known.length - 1; k++) {
+    const from = known[k - 1];
+    const before = v[from];
+    const first = v[known[k]];
+    if (first === before) continue;
+    const up = first > before;
+    if (up && before === 0 && first <= mostIn(id, t[known[k]] - t[from])) continue;
+    for (let m = 1; m <= MAX_BLIP && k + m < known.length; m++) {
+      const at = known[k + m];
+      const dt = t[at] - t[from];
+      if (dt < 0 || dt > MAX_BLIP_S) break;
+      const after = v[at];
+      if (after < before || after - before > mostIn(id, dt)) continue;
+      const bad = known.slice(k, k + m);
+      if (!bad.every((i) => (up ? v[i] > after : v[i] < before))) continue;
+      found.push(...bad);
+      k += m - 1;
+      break;
+    }
+  }
+  return found;
+}
+
+/**
+ * Takes foreign values and single bad readings out of the link counters (raw device values): single readings where most are fine,
  * otherwise the channel. Returns the number of channels removed.
  */
 export function cleanLinkCounters(channels: Map<ChannelId, Channel>): number {
@@ -111,5 +150,13 @@ export function cleanLinkCounters(channels: Map<ChannelId, Channel>): number {
   }
   const remove = foreign.length >= MAX_FOREIGN ? LINK_COUNTERS.filter((id) => channels.has(id)) : foreign;
   for (const id of remove) channels.delete(id);
+  for (const id of LINK_COUNTERS) {
+    const ch = channels.get(id);
+    if (!ch) continue;
+    for (const i of blips(id, ch.t, ch.v)) {
+      ch.v[i] = NaN;
+      ch.q[i] |= Q.NO_DATA;
+    }
+  }
   return remove.length;
 }
