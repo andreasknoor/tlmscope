@@ -59,3 +59,27 @@ describe("separate power sensors", () => {
     expect(Number.isNaN(v[0])).toBe(true);
   });
 });
+
+describe("separate height and airspeed sensors", () => {
+  const height = (k: number) => 5 + 40 * Math.sin(k / 30);
+  const alt = (k: number, bad = false) => new Packet(0x12).u16be(2, bad && k === 50 ? 20000 : Math.round(height(k) * 10)).u16be(4, 450);
+  it("give the height and a climb rate without a vario, less single jumps", () => {
+    const ch = parse((k) => alt(k, true));
+    expect(ch.get("altitude")!.v[10]).toBeCloseTo(height(10), 1);
+    expect(Number.isNaN(ch.get("altitude")!.v[50])).toBe(true);
+    expect(ch.get("climb_rate")!.origin).toBe("derived");
+  });
+  it("give way to the vario", () => {
+    const ch = parse((k) => alt(k), (k) => new Packet(0x40).u16be(2, k));
+    expect(ch.get("altitude")!.source.sensor).toContain("0x40");
+  });
+  it("a height that never moves is no height", () => {
+    expect(parse(() => new Packet(0x12).u16be(2, 3)).has("altitude")).toBe(false);
+  });
+  it("airspeed in m/s, absent when always 0", () => {
+    const ch = parse((k) => new Packet(0x11).u16be(2, k === 60 ? 65535 : 72));
+    expect(ch.get("airspeed")!.v[0]).toBe(20);
+    expect(Number.isNaN(ch.get("airspeed")!.v[60])).toBe(true);
+    expect(parse(() => new Packet(0x11)).has("airspeed")).toBe(false);
+  });
+});

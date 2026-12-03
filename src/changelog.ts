@@ -20,6 +20,10 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.35", date: "2026-12-03", changes: [
+    ["new", "Height and climb rate from the altitude sensor, for models without a vario.", "highlight"],
+    ["new", "Airspeed sensor in the Compare tab."],
+  ] },
   { version: "2.34", date: "2026-12-03", changes: [
     ["new", "Current, charge used and battery voltage from separate sensors, without a Smart controller.", "highlight"],
     ["new", "Speed, temperature and voltage sensors of the receiver in the Compare tab."],

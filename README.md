@@ -197,6 +197,7 @@ Ids may also be `stick.*`, `switch.*` (control inputs) or `raw:*` (decoded but u
 | `climb_rate.1_5s` | m/s | numeric | flight | Vertical speed over 1.5 s. |
 | `climb_rate.2_0s` | m/s | numeric | flight | Vertical speed over 2 s. |
 | `climb_rate.3_0s` | m/s | numeric | flight | Vertical speed over 3 s. |
+| `airspeed` | m/s | numeric | flight | Speed through the air from a pitot sensor. Not confirmed yet. |
 | `pack_voltage` | V | numeric | power | Voltage of the flight battery, measured by the motor controller or, without one, by a separate voltage sensor that behaves like a flight battery. Checked for frozen values. |
 | `external_voltage` | V | numeric | power | Voltage of the receiver's voltage input, when it is not known to be the flight battery. |
 | `rx_voltage` | V | numeric | power | Supply voltage at the receiver. |

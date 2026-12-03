@@ -5,7 +5,7 @@ import { Q, type Channel, type ChannelId } from "../../model/types.ts";
  * Values that several sensors can measure. The motor controller comes first; a separate sensor fills in only
  * when the controller has no value at all. Sources are never mixed within a session.
  */
-const ORDER = ["0x34", "0x03", "0x7e", "0xfe"];
+const ORDER = ["0x12", "0x11", "0x34", "0x03", "0x7e", "0xfe"];
 
 /** More readings than this share out of range: the sensor's data is damaged, the whole channel is left out. */
 const MAX_OUT_OF_RANGE = 0.01;
@@ -20,6 +20,13 @@ const MIN_PACK_V = 9;
 /** … and if it moves by at least this share, as a battery under load does. */
 const MIN_SAG = 0.04;
 
+/** Height steps faster than this (m/s) in both directions are damaged readings; a model cannot do it. */
+const MAX_HEIGHT_RATE = 100;
+/** Airspeed steps faster than this (m/s per s, about 12 g) in both directions are damaged readings. */
+const MAX_AIRSPEED_RATE = 120;
+/** A height sensor that moves less than this (m) all session tells nothing. */
+const MIN_HEIGHT_RANGE = 1;
+
 const known = (ch: Channel | undefined) => (ch ? Array.from(ch.v).filter((x) => !Number.isNaN(x)) : []);
 const hasValue = (ch: Channel | undefined) => known(ch).some((x) => x !== 0);
 
@@ -32,6 +39,21 @@ function blank(ch: Channel, bad: (x: number) => boolean): number {
     n++;
   }
   return n;
+}
+
+/** Takes out single readings that jump away from both neighbours. */
+export function dropSpikes(ch: Channel, maxRate: number): void {
+  const idx = [...ch.v.keys()].filter((i) => !Number.isNaN(ch.v[i]));
+  const away = (a: number, b: number) => Math.abs(ch.v[a] - ch.v[b]) / Math.max(0.2, Math.abs(ch.t[a] - ch.t[b])) > maxRate;
+  const spikes = idx.filter((i, k) => {
+    if (k === 0 || k === idx.length - 1) return false;
+    const up = ch.v[i] > ch.v[idx[k - 1]], down = ch.v[i] > ch.v[idx[k + 1]];
+    return up === down && away(i, idx[k - 1]) && away(i, idx[k + 1]);
+  });
+  for (const i of spikes) {
+    ch.v[i] = NaN;
+    ch.q[i] |= Q.NO_DATA;
+  }
 }
 
 /** Current of a separate sensor, or null if it is not connected or damaged. */
@@ -73,6 +95,21 @@ export function applyFallbacks(channels: Map<ChannelId, Channel>, sets: Map<stri
     const set = sets.get(key);
     return set ? [{ key, ch: set.build() }] : [];
   });
+  for (const { ch } of built) {
+    const height = ch.get("altitude");
+    if (height && !hasValue(channels.get("altitude"))) {
+      dropSpikes(height, MAX_HEIGHT_RATE);
+      const v = known(height);
+      let min = Infinity, max = -Infinity;
+      for (const x of v) { min = Math.min(min, x); max = Math.max(max, x); }
+      if (max - min >= MIN_HEIGHT_RANGE) channels.set("altitude", height);
+    }
+    const speed = ch.get("airspeed");
+    if (speed && !channels.has("airspeed")) {
+      dropSpikes(speed, MAX_AIRSPEED_RATE);
+      if (hasValue(speed)) channels.set("airspeed", speed);
+    }
+  }
   for (const { key, ch } of built) {
     const raw = ch.get("motor_current");
     if (!raw || hasValue(channels.get("motor_current"))) continue;

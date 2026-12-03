@@ -341,6 +341,27 @@ export const SENSORS: Record<string, SensorDef> = {
     note: "Signed, big-endian, 0.196791 A per count. Agrees with the motor controller and with the flight pack sensor (0x34) where a log has both. Some receivers send a constant 5 counts with nothing connected.",
     decode: (p) => [{ name: "Current", unit: "A", value: r(i16be(p, 2) * 0.196791, 2), channel: "motor_current", fallback: true }],
   },
+  "0x11": {
+    label: "Airspeed sensor",
+    understood: "partial",
+    note: "Big-endian, 1 km/h. Not confirmed yet: in two logs with GPS it follows the ground speed only roughly (wind and pitot errors count too). Shown, not rated.",
+    decode: (p) => [
+      { name: "Airspeed", unit: "m/s", value: u16be(p, 2) > 500 ? null : r(u16be(p, 2) / 3.6), channel: "airspeed", fallback: true },
+      { name: "Highest airspeed", unit: "m/s", value: u16be(p, 4) > 500 ? null : r(u16be(p, 4) / 3.6) },
+    ],
+  },
+  "0x12": {
+    label: "Altitude sensor",
+    understood: "full",
+    note: "Signed, big-endian, 0.1 m. Agrees with the vario (0x40) where a log has both. Feeds the height only when the session has no vario.",
+    decode: (p) => {
+      const h = (o: number) => (Math.abs(i16be(p, o)) >= 0x7fff ? null : r(i16be(p, o) / 10));
+      return [
+        { name: "Height", unit: "m", value: h(2), channel: "altitude", fallback: true },
+        { name: "Highest height", unit: "m", value: h(4) },
+      ];
+    },
+  },
   "0x18": {
     label: "Receiver pack current and charge",
     understood: "full",
@@ -432,8 +453,6 @@ export const KNOWN_UNDECODED: Record<string, string> = {
   "0x0a": "PowerBox",
   "0x0b": "Lap timer",
   "0x0d": "Video transmitter",
-  "0x11": "Airspeed sensor",
-  "0x12": "Altitude sensor",
   "0x15": "Turbine (JetCat)",
   "0x19": "Turbine (JetCat), second message",
   "0x1b": "Attitude and compass",

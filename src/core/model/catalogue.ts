@@ -40,6 +40,7 @@ export const CATALOGUE: CatalogueEntry[] = [
   e("climb_rate.1_5s", "m/s", "flight", "Climb rate (1.5 s)", "Steigrate (1,5 s)", "Vertical speed over 1.5 s."),
   e("climb_rate.2_0s", "m/s", "flight", "Climb rate (2 s)", "Steigrate (2 s)", "Vertical speed over 2 s."),
   e("climb_rate.3_0s", "m/s", "flight", "Climb rate (3 s)", "Steigrate (3 s)", "Vertical speed over 3 s."),
+  e("airspeed", "m/s", "flight", "Airspeed", "Fluggeschwindigkeit (Airspeed)", "Speed through the air from a pitot sensor. Not confirmed yet."),
   // power
   e("pack_voltage", "V", "power", "Battery voltage", "Akkuspannung", "Voltage of the flight battery, measured by the motor controller or, without one, by a separate voltage sensor that behaves like a flight battery.", { frozenCheck: loadCheck }),
   e("external_voltage", "V", "power", "Measured voltage", "Gemessene Spannung", "Voltage of the receiver's voltage input, when it is not known to be the flight battery."),
