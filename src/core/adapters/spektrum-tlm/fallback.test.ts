@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLog } from "../registry.ts";
-import { encodeTlm, modelHeader, Packet, sensorHeader } from "./encode.ts";
+import { encodeTlm, header, modelHeader, Packet, sensorHeader } from "./encode.ts";
 
 const N = 200;
 const parse = (...make: ((k: number) => Packet)[]) =>
@@ -81,5 +81,36 @@ describe("separate height and airspeed sensors", () => {
     expect(ch.get("airspeed")!.v[0]).toBe(20);
     expect(Number.isNaN(ch.get("airspeed")!.v[60])).toBe(true);
     expect(parse(() => new Packet(0x11)).has("airspeed")).toBe(false);
+  });
+});
+
+describe("settings in the header blocks", () => {
+  const log = (headers: Uint8Array[], packet: (k: number) => Packet) =>
+    parseLog(encodeTlm([{ headers, records: Array.from({ length: N }, (_, k) => ({ tick: k * 50, packet: packet(k).b })) }]), "h.TLM").sessions[0];
+  const escHeader = (poles: number, ratio: number) => {
+    const b = new Array<number>(32).fill(0);
+    b[0] = b[1] = 0x20; b[2] = poles; b[3] = 1; b[20] = ratio & 0xff; b[21] = ratio >> 8;
+    return header(b);
+  };
+  const rpmHeader = (poles: number, ratio: number) => header([0x7e, 0x7e, poles, 1, 0, 0, ratio & 0xff, ratio >> 8]);
+
+  it("give the rotor speed from the controller", () => {
+    const s = log([modelHeader("Heli"), escHeader(10, 1000)], () => new Packet(0x20).u16be(2, 10000));
+    expect(s.channels.get("rpm_shaft")!.v[0]).toBeCloseTo(2000);
+  });
+  it("give the rotor speed from the speed sensor", () => {
+    const s = log([modelHeader("Heli"), rpmHeader(8, 700)], (k) => new Packet(0x7e).u16be(2, 900 + k));
+    expect(s.channels.get("rpm_shaft")!.v[0]).toBeCloseTo(6e7 / 900 / 4 / 7, 0);
+  });
+  it("give no speed without a pole count", () => {
+    expect(log([modelHeader("Heli"), escHeader(0, 100)], () => new Packet(0x20).u16be(2, 10000)).channels.has("rpm_shaft")).toBe(false);
+  });
+  it("set the length of a time step", () => {
+    const h = modelHeader("Heli");
+    expect(log([h], () => new Packet(0x7f)).durationS).toBeCloseTo((N - 1) * 0.5);
+    h[8] = 0x56; h[9] = 0x0e;
+    expect(log([h], () => new Packet(0x7f)).durationS).toBeCloseTo((N - 1) * 50 * 0.00367);
+    h[8] = 0x03; h[9] = 0x03;
+    expect(log([h], () => new Packet(0x7f)).durationS).toBeCloseTo((N - 1) * 0.5);
   });
 });

@@ -208,6 +208,7 @@ Ids may also be `stick.*`, `switch.*` (control inputs) or `raw:*` (decoded but u
 | `throttle_output` | % | numeric | motor | Throttle as seen by the motor controller. |
 | `power_output` | % | numeric | motor | Output power of the motor controller in percent. |
 | `rpm_electrical` | 1/min | numeric | motor | Electrical rpm. Shaft rpm = electrical rpm / (poles / 2). |
+| `rpm_shaft` | 1/min | numeric | motor | Speed worked out from the motor speed with the pole count and gear ratio set at the transmitter. |
 | `rpm_sensor` | 1/min | numeric | motor | Pulses per minute from the receiver's speed sensor. Not confirmed yet: divide by the pulses per turn (blades, magnets or pole pairs). |
 | `temperature.external` | °C | numeric | motor | Temperature from a probe at the receiver. Where it is mounted is not in the log. |
 | `temperature.esc` | °C | numeric | motor | Temperature of the motor controller (FETs). |

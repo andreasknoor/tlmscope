@@ -20,6 +20,11 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.36", date: "2026-12-03", changes: [
+    ["new", "Rotor or propeller speed, using poles and gear ratio set at the transmitter.", "highlight"],
+    ["fix", "Logs with a finer time step no longer show times 2.7 times too long."],
+    ["fix", "Lemon receivers: the signal percentage is also recognised in short sessions."],
+  ] },
   { version: "2.35", date: "2026-12-03", changes: [
     ["new", "Height and climb rate from the altitude sensor, for models without a vario.", "highlight"],
     ["new", "Airspeed sensor in the Compare tab."],

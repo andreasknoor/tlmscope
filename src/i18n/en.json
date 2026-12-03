@@ -426,6 +426,8 @@
     "motorCurrent": "Motor current",
     "rpm": "Motor speed (electrical rpm)",
     "rpmHint": "Divide by half the motor's pole count for shaft rpm.",
+    "rpmShaft": "Rotor or propeller speed",
+    "rpmShaftHint": "Worked out with the pole count and gear ratio set at the transmitter. Wrong settings there give a wrong speed.",
     "power": "Electrical power",
     "powerHint": "Battery voltage × motor current. What reaches the propeller is less: the controller and the motor lose part of it.",
     "eachClimb": "Each motor run",

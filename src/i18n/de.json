@@ -426,6 +426,8 @@
     "motorCurrent": "Motorstrom",
     "rpm": "Motordrehzahl (elektrisch)",
     "rpmHint": "Für die Wellendrehzahl durch die halbe Polzahl des Motors teilen.",
+    "rpmShaft": "Rotor- oder Propellerdrehzahl",
+    "rpmShaftHint": "Berechnet mit Polzahl und Übersetzung aus den Einstellungen am Sender. Sind sie dort falsch, ist auch die Drehzahl falsch.",
     "power": "Elektrische Leistung",
     "powerHint": "Akkuspannung × Motorstrom. An der Luftschraube kommt weniger an: Regler und Motor verlieren einen Teil davon.",
     "eachClimb": "Jeder Motorlauf",

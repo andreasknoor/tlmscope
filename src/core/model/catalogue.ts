@@ -53,6 +53,7 @@ export const CATALOGUE: CatalogueEntry[] = [
   e("throttle_output", "%", "motor", "Throttle", "Gas", "Throttle as seen by the motor controller."),
   e("power_output", "%", "motor", "Power output", "Ausgangsleistung", "Output power of the motor controller in percent."),
   e("rpm_electrical", "1/min", "motor", "Motor speed (electrical)", "Motordrehzahl (elektrisch)", "Electrical rpm. Shaft rpm = electrical rpm / (poles / 2)."),
+  e("rpm_shaft", "1/min", "motor", "Rotor or propeller speed", "Rotor- oder Propellerdrehzahl", "Speed worked out from the motor speed with the pole count and gear ratio set at the transmitter."),
   e("rpm_sensor", "1/min", "motor", "Speed sensor", "Drehzahlsensor", "Pulses per minute from the receiver's speed sensor. Not confirmed yet: divide by the pulses per turn (blades, magnets or pole pairs)."),
   e("temperature.external", "°C", "motor", "Temperature sensor", "Temperatursensor", "Temperature from a probe at the receiver. Where it is mounted is not in the log."),
   e("temperature.esc", "°C", "motor", "Controller temperature", "Reglertemperatur", "Temperature of the motor controller (FETs)."),

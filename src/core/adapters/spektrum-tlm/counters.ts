@@ -1,3 +1,4 @@
+import { u16be } from "./bytes.ts";
 import { Q, type Channel, type ChannelId } from "../../model/types.ts";
 
 /**
@@ -19,27 +20,29 @@ const MIN_KEPT = 0.9;
 /** If this many of the six fields are not counters, the whole packet is foreign. */
 const MAX_FOREIGN = 3;
 
-/** Fewest readings before a percentage is accepted. */
-const MIN_PERCENT_READINGS = 50;
+/** Share of the flight log packets that must be of the percentage kind. */
+export const MIN_PERCENT_SHARE = 0.9;
+const NOT_FILLED = 0x8000;
 
 /**
- * Receivers of other makes fill only the first field of the flight log, with 0 to 100 (the rest is "no data"):
- * a percentage, not a count. Moves it to the signal quality, unless the session has one. Call before `cleanLinkCounters`.
+ * Lemon receivers fill only the first field of the flight log, with 0 to 100 (0x8000 in all others):
+ * a percentage, not a count.
  */
-export function percentInsteadOfFades(channels: Map<ChannelId, Channel>): boolean {
+export const isPercentFlightLog = (p: Uint8Array): boolean =>
+  [4, 6, 8, 10, 12].every((o) => u16be(p, o) === NOT_FILLED) && (u16be(p, 2) <= 100 || u16be(p, 2) >= MAX_COUNT);
+
+/** Moves the percentage to the signal quality, unless the session has one. Call before `cleanLinkCounters`. */
+export function percentInsteadOfFades(channels: Map<ChannelId, Channel>): void {
   const a = channels.get("fades.a");
-  if (!a) return false;
-  const empty = (id: ChannelId) => !channels.has(id) || channels.get(id)!.v.every((x) => Number.isNaN(x));
-  if (!LINK_COUNTERS.slice(1).every(empty)) return false;
-  const known = a.v.filter((x) => !Number.isNaN(x));
-  let max = 0;
-  for (const x of known) max = Math.max(max, x);
-  if (known.length < MIN_PERCENT_READINGS || max !== 100 || strangeStepsBack(known) < MIN_STEPS_BACK) return false;
   for (const id of LINK_COUNTERS) channels.delete(id);
-  if (empty("signal_quality")) {
-    channels.set("signal_quality", { ...a, id: "signal_quality", unit: "%", kind: "numeric", source: { ...a.source, note: "Percentage sent in the place of the fades of receiver A." } });
+  const quality = channels.get("signal_quality");
+  if (!a || (quality && !quality.v.every((x) => Number.isNaN(x)))) return;
+  for (let i = 0; i < a.v.length; i++) {
+    if (!(a.v[i] > 100)) continue;
+    a.v[i] = NaN;
+    a.q[i] |= Q.NO_DATA;
   }
-  return true;
+  channels.set("signal_quality", { ...a, id: "signal_quality", unit: "%", kind: "numeric", source: { ...a.source, note: "Percentage sent in the place of the fades of receiver A." } });
 }
 
 /** Steps back that are no restart of the receiver. */

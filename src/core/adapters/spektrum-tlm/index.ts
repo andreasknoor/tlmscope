@@ -3,8 +3,9 @@ import { normaliseSession, toSessionCounter } from "../../model/normalise.ts";
 import type { BatteryIdentity, LogAdapter, LogFile, ParseWarning, RawFieldStat, RawStream, Session } from "../../model/types.ts";
 import { readBlocks, PACKET_SIZE, type RawSession } from "./blocks.ts";
 import { ascii, bcdLe, hex, u16le } from "./bytes.ts";
+import { addShaftRpm, rpmSettings } from "./rpm.ts";
 import { applyFallbacks } from "./fallback.ts";
-import { cleanLinkCounters, percentInsteadOfFades } from "./counters.ts";
+import { cleanLinkCounters, isPercentFlightLog, MIN_PERCENT_SHARE, percentInsteadOfFades } from "./counters.ts";
 import { GPS_FIX_CATEGORIES, GPS_FLAG, KNOWN_UNDECODED, movedSensors, SENSORS, streamKey, unwrapPacket, type Field } from "./sensors.ts";
 
 const FORMAT = "Spektrum TLM";
@@ -47,6 +48,14 @@ function readName(h: Uint8Array): string | null {
   return ascii(h.subarray(first, end < 0 ? h.length : end)).trim() || null;
 }
 
+/** Length of one timestamp step in microseconds: 10 ms, or 3.67 ms in some files (bytes 4–5 of the model block). */
+const TICK_US = [10_000, 3_670];
+function tickSeconds(headers: Uint8Array[]): number {
+  const h = headers.find(isModelHeader);
+  const us = h ? u16le(h, 4) : 0;
+  return (TICK_US.includes(us) ? us : TICK_US[0]) / 1e6;
+}
+
 /** Model name, probable model slot and declared sensors from the header blocks of one session. */
 export function readHeaders(headers: Uint8Array[]) {
   let modelName: string | null = null;
@@ -68,6 +77,7 @@ export function readHeaders(headers: Uint8Array[]) {
 function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]): Session {
   const { modelName, modelSlot, modelType, declared } = readHeaders(rs.headers);
   const n = rs.ticks.length;
+  const tickS = tickSeconds(rs.headers);
 
   // Time base: the first record that is not the wall-clock record.
   // The end is the latest record, not the last one: records can step back in time.
@@ -89,6 +99,8 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
   let gpsAltHigh = 0;
   let gpsSpeed: number | null = null;
   const gpsAlt: GpsAltSample[] = [];
+  let flightLogs = 0;
+  let percentLogs = 0;
   const fallbacks = new Map<string, ChannelSet>();
   let prevTick = -Infinity;
   let backwards = 0;
@@ -104,11 +116,16 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
       if (tick < prevTick) backwards++;
       prevTick = tick;
     }
-    const t = (tick - base) / 100;
+    const t = tickS === 0.01 ? (tick - base) / 100 : (tick - base) * tickS;
     const p = unwrapPacket(data.subarray(rs.packetOffsets[i], rs.packetOffsets[i] + PACKET_SIZE), moved);
     const key = streamKey(p);
     const def = SENSORS[key];
     const fields: Field[] = def ? def.decode(p) : [];
+
+    if (key === "0x7f" || (key === "0xff" && flightLogFromFf)) {
+      flightLogs++;
+      if (isPercentFlightLog(p)) percentLogs++;
+    }
 
     // inventory
     let acc = streams.get(key);
@@ -199,7 +216,8 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
   const channels = set.build();
   for (const id of ["temperature.battery", "temperature.esc", "temperature.bec"]) if (noSensor(channels.get(id))) channels.delete(id);
   applyFallbacks(channels, fallbacks);
-  percentInsteadOfFades(channels);
+  addShaftRpm(channels, rpmSettings(rs.headers));
+  if (flightLogs > 0 && percentLogs >= flightLogs * MIN_PERCENT_SHARE) percentInsteadOfFades(channels);
   const foreign = cleanLinkCounters(channels);
   if (foreign) warnings.push({ code: "foreign-link-counters", message: `${foreign} link counters go up and down; they hold values of other sensors and are left out.`, session: rs.index });
   for (const ch of channels.values()) {
@@ -259,11 +277,11 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
       };
     });
 
-  const startMs = clock ? clock.unix * 1000 - (clock.tick - base) * 10 : null;
+  const startMs = clock ? clock.unix * 1000 - (clock.tick - base) * tickS * 1000 : null;
   const session: Session = {
     index: rs.index,
     start: { utcMs: startMs, zone: "utc" },
-    durationS: firstTick !== null && lastTick !== null ? Math.max(0, lastTick - firstTick) / 100 : 0,
+    durationS: firstTick !== null && lastTick !== null ? tickS === 0.01 ? Math.max(0, lastTick - firstTick) / 100 : Math.max(0, lastTick - firstTick) * tickS : 0,
     modelName,
     source: { format: FORMAT },
     channels,

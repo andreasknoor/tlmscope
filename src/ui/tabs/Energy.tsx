@@ -41,7 +41,8 @@ export function EnergyTab() {
   const u = a.batteryUse.available ? a.batteryUse.value : null;
   const thr = useMemo(() => [{ data: g.get(g.has("throttle_output") ? "throttle_output" : "throttle_command"), color: "--s-motor", unit: "%", fill: 0.15 }], [g]);
   const amps = useMemo(() => [{ data: g.get("motor_current"), color: "--s-motor", unit: "A", fill: 0.1 }], [g]);
-  const rpm = useMemo(() => [{ data: g.get("rpm_electrical"), color: "--s-4", unit: "1/min", digits: 0 }], [g]);
+  const rpmId = g.has("rpm_shaft") ? "rpm_shaft" : "rpm_electrical";
+  const rpm = useMemo(() => [{ data: g.get(rpmId), color: "--s-4", unit: "1/min", digits: 0 }], [g, rpmId]);
   const maxA = Math.max(0, maxOf(g.get("motor_current", "max")) ?? 0);
   // Electrical power at the controller's input: pack voltage × current, per second (both from the Smart ESC).
   const power = useMemo(() => {
@@ -82,9 +83,9 @@ export function EnergyTab() {
           extra={<div className="sub">{t("energy.powerHint")}</div>} rest={`max ${num(loc, maxW, 0)}\u00a0W`}
           readout={(i) => `${num(loc, power.volts[i], 1)}\u00a0V · ${num(loc, power.amps[i], 1)}\u00a0A · ${num(loc, power.watts[i], 0)}\u00a0W`} />
       )}
-      <MoreHint items={[g.has("rpm_electrical") && t("more.rpm"), flight && p.climbs.length > 0 && t("more.perMah", { unit: U.u("height") })]} />
-      {g.has("rpm_electrical") && (
-        <div className="lv-more"><LineChart syncKey={e!.key} title={t("energy.rpm")} series={rpm} height={130} yFormat={(x) => `${axisNum(loc, x / 1000)}k`} extra={<div className="sub">{t("energy.rpmHint")}</div>} /></div>
+      <MoreHint items={[g.has(rpmId) && t("more.rpm"), flight && p.climbs.length > 0 && t("more.perMah", { unit: U.u("height") })]} />
+      {g.has(rpmId) && (
+        <div className="lv-more"><LineChart syncKey={e!.key} title={t(rpmId === "rpm_shaft" ? "energy.rpmShaft" : "energy.rpm")} series={rpm} height={130} yFormat={(x) => rpmId === "rpm_shaft" ? axisNum(loc, x) : `${axisNum(loc, x / 1000)}k`} extra={<div className="sub">{t(rpmId === "rpm_shaft" ? "energy.rpmShaftHint" : "energy.rpmHint")}</div>} /></div>
       )}
       {flight && p.climbs.length > 0 && (
         <div className="card">
