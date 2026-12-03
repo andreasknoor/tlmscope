@@ -20,6 +20,14 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.32", date: "2026-12-03", changes: [
+    ["fix", "Logs with a height reset or longer header blocks are now read to the end."],
+    ["fix", "Logs the transmitter kept restarting are put back together."],
+    ["fix", "After lost bytes, reading continues with the next good record."],
+    ["fix", "Model names of helicopters, sailplanes and multirotors are shown."],
+    ["new", "Sensors moved to another address are recognised; the inventory names more sensors."],
+    ["new", "Signal values from short-range telemetry links."],
+  ] },
   { version: "2.31", date: "2026-11-30", changes: [
     ["fix", "Tabs show \"!\" only where a rating is worth a look; hovering names the rating."],
     ["fix", "German: the receiver rating is called \"Empfängerversorgung\" (it rates the voltage, not the current)."],

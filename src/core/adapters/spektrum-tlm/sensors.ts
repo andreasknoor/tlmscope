@@ -1,4 +1,5 @@
 import type { ChannelId, Unit } from "../../model/types.ts";
+import { isAddressed } from "./ids.ts";
 import { bcdLe, i16be, i8, u16be, u16le, u32le } from "./bytes.ts";
 
 /**
@@ -46,18 +47,55 @@ export function streamKey(p: Uint8Array): string {
 /** Remote ID module (Spektrum SkyID): forwards its GPS packets with this id. */
 const REMOTE_ID = 0x27;
 
+/** Fewest packets from one address before it counts as a sensor and not as damage. */
+const MIN_MOVED = 20;
+
 /**
- * A Remote ID module sends GPS packets as 0x27 with the real type (0x16 or 0x17) in byte 1 and
- * bytes 2–15 laid out exactly as in the normal packet. These are returned as the normal packet
- * (a copy, byte 1 set to 0) so they decode like any GPS; everything else is returned as is.
+ * Sensors can be moved to another bus address. Then byte 0 is only the address and byte 1 the device type
+ * (0 means byte 0 is the type). Returns the address/type pairs of a session that are real sensors: enough packets, the
+ * usual pair for that address, and the only source of that type (two sensors must not end up in one channel).
  */
-export function unwrapPacket(p: Uint8Array): Uint8Array {
-  if (p[0] !== REMOTE_ID || (p[1] !== 0x16 && p[1] !== 0x17)) return p;
+export function movedSensors(data: Uint8Array, packetOffsets: number[]): Set<number> {
+  const pairs = new Map<number, number>();
+  const perAddress = new Map<number, number>();
+  for (const o of packetOffsets) {
+    const pair = (data[o] << 8) | data[o + 1];
+    pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+    perAddress.set(data[o], (perAddress.get(data[o]) ?? 0) + 1);
+  }
+  const perType = new Map<number, number[]>();
+  for (const [pair, n] of pairs) {
+    const address = pair >> 8;
+    const type = pair & 0xff;
+    if (address === REMOTE_ID || !isAddressed(address, type) || n < MIN_MOVED || n < perAddress.get(address)! / 2) continue;
+    perType.set(type, [...(perType.get(type) ?? []), pair]);
+  }
+  const moved = new Set<number>();
+  for (const [type, list] of perType) {
+    if (list.length === 1 && (pairs.get(type << 8) ?? 0) < MIN_MOVED) moved.add(list[0]);
+  }
+  return moved;
+}
+
+/**
+ * A packet from a moved sensor as the normal packet (a copy, byte 0 the type and byte 1 zero), so it decodes
+ * like any other. A Remote ID module forwards its GPS packets this way (0x27 with 0x16 or 0x17). A short
+ * altitude-zero record holds 8 bytes; what follows in the file belongs to the next record and is cleared.
+ */
+export function unwrapPacket(p: Uint8Array, moved?: Set<number>): Uint8Array {
+  if (p[0] === ALT_ZERO) {
+    const q = new Uint8Array(PACKET_SIZE);
+    q.set(p.subarray(0, 8));
+    return q;
+  }
+  if (!(p[0] === REMOTE_ID && (p[1] === 0x16 || p[1] === 0x17)) && !moved?.has((p[0] << 8) | p[1])) return p;
   const q = new Uint8Array(p);
   q[0] = p[1];
   q[1] = 0;
   return q;
 }
+const ALT_ZERO = 0x7b;
+const PACKET_SIZE = 16;
 
 export const SENSORS: Record<string, SensorDef> = {
   "0x20": {
@@ -100,26 +138,20 @@ export const SENSORS: Record<string, SensorDef> = {
   "0xff": {
     label: "Flight log (link quality, id 0xFF)",
     understood: "full",
-    note: "Same layout as 0x7F. Some receivers (seen: AR631) send it instead of 0x7F, about 10 times per second, with only the main receiver (A) filled in; the counters only go up and the receiver voltage is steady. It feeds the link quality only when the session has no 0x7F: next to 0x7F it turns up once or twice per session with counters that do not match.",
+    note: "The flight log (0x7F) with the short-range bit (0x80) set: it comes from a short-range telemetry link. Same layout as 0x7F. Some receivers (seen: AR631) send it instead of 0x7F, about 10 times per second, with only the main receiver (A) filled in; the counters only go up and the receiver voltage is steady. It feeds the link quality only when the session has no 0x7F: next to 0x7F it turns up once or twice per session with counters that do not match.",
     decode: (p) => decodeFlightLog(p),
   },
   "0x7e": {
     label: "RPM / signal",
     understood: "partial",
     note: "Offset 8 = signal in dBm, offset 9 = signal in % (meaning unverified). −128 dBm (0x80) with 0 % turns up a few times per flight on some receivers and means no value. Offset 14 counts seconds (Supra log: 48 → 581 in 533 s), most likely the receiver's time since power-on.",
-    decode: (p) => {
-      const dbm = i8(p, 8);
-      const pct = i8(p, 9);
-      const temp = i16be(p, 6);
-      return [
-        { name: "Signal", unit: "dBm", value: dbm < -1 && dbm > -128 ? dbm : null, channel: "signal_dbm" },
-        { name: "Signal quality", unit: "%", value: pct > 0 ? pct : null, channel: "signal_quality" },
-        { name: "Pulse time", unit: "µs", value: none16(u16be(p, 2), 1) },
-        { name: "Voltage", unit: "V", value: r(none16(u16be(p, 4), 0.01)) },
-        { name: "Temperature", unit: "°F", value: temp === 0x7fff ? null : temp },
-        { name: "Unknown counter @14", unit: "?", value: u16be(p, 14), channel: "raw:spektrum.0x7e.u16@14" },
-      ];
-    },
+    decode: (p) => decodeRpm(p),
+  },
+  "0xfe": {
+    label: "RPM / signal (id 0xFE)",
+    understood: "partial",
+    note: "The RPM packet (0x7E) with the short-range bit (0x80) set: it comes from a short-range telemetry link. Feeds channels only when the session has no 0x7E.",
+    decode: (p) => decodeRpm(p),
   },
   "0x14": {
     label: "G-meter",
@@ -291,6 +323,21 @@ export const SENSORS: Record<string, SensorDef> = {
   "0x00": { label: "Empty slot", understood: "none", note: "No sensor id. Mostly zeros; some records carry fragments of other packets.", decode: () => [] },
 };
 
+/** RPM packet (0x7E, and 0xFE from short-range telemetry). */
+function decodeRpm(p: Uint8Array): Field[] {
+  const dbm = i8(p, 8);
+  const pct = i8(p, 9);
+  const temp = i16be(p, 6);
+  return [
+    { name: "Signal", unit: "dBm", value: dbm < -1 && dbm > -128 ? dbm : null, channel: "signal_dbm" },
+    { name: "Signal quality", unit: "%", value: pct > 0 ? pct : null, channel: "signal_quality" },
+    { name: "Pulse time", unit: "µs", value: none16(u16be(p, 2), 1) },
+    { name: "Voltage", unit: "V", value: r(none16(u16be(p, 4), 0.01)) },
+    { name: "Temperature", unit: "°F", value: temp === 0x7fff ? null : temp },
+    { name: "Unknown counter @14", unit: "?", value: u16be(p, 14), channel: "raw:spektrum.0x7e.u16@14" },
+  ];
+}
+
 /** Flight log layout (0x7F, and 0xFF from some receivers). Big-endian, 0xFFFF = no data. */
 function decodeFlightLog(p: Uint8Array): Field[] {
   return [
@@ -307,11 +354,32 @@ function decodeFlightLog(p: Uint8Array): Field[] {
 
 /** Labels for sensors we know by name but do not decode. */
 export const KNOWN_UNDECODED: Record<string, string> = {
+  "0x01": "Voltage sensor",
+  "0x02": "Temperature sensor",
+  "0x03": "Current sensor",
+  "0x0a": "PowerBox",
+  "0x0b": "Lap timer",
+  "0x0d": "Video transmitter",
+  "0x11": "Airspeed sensor",
+  "0x12": "Altitude sensor",
+  "0x15": "Turbine (JetCat)",
+  "0x18": "Receiver pack current and charge",
+  "0x19": "Turbine (JetCat), second message",
+  "0x1b": "Attitude and compass",
+  "0x1f": "AS3X gains (legacy)",
+  "0x22": "Fuel flow",
+  "0x24": "Alpha6 stabilizer",
+  "0x26": "GPS, binary format",
+  "0x34": "Flight pack current and charge",
+  "0x36": "Digital inputs and tank pressure",
+  "0x3a": "LiPo monitor, 6 cells",
+  "0x3f": "LiPo monitor, 14 cells",
+  "0x43": "Receiver Smart battery",
+  "0x50": "User-defined sensor",
+  "0x59": "Multi-cylinder temperature",
+  "0x6b": "Unknown 0x6b",
   "0x76": "Unknown 0x76",
-  "0x7b": "Unknown 0x7b (only zeros seen)",
-  "0x12": "Altitude sensor (declared; the Supra header pairs it with 0x40, the vario)",
-  "0x11": "Airspeed sensor (declared, only zeros seen)",
-  "0x50": "User-defined sensor (probably; content unknown)",
+  "0x7b": "Altitude zero set",
   "0x27/0x27": "Remote ID module text (probably its ID)",
 };
 
