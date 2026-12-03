@@ -5,7 +5,7 @@ import { Q, type Channel, type ChannelId } from "../../model/types.ts";
  * Values that several sensors can measure. The motor controller comes first; a separate sensor fills in only
  * when the controller has no value at all. Sources are never mixed within a session.
  */
-const ORDER = ["0x12", "0x11", "0x34", "0x03", "0x7e", "0xfe"];
+const ORDER = ["0x12", "0x11", "0x34", "0x03", "0x7e", "0xfe", "0x0a", "0x15", "0x19", "0x1f", "0x22"];
 
 /** More readings than this share out of range: the sensor's data is damaged, the whole channel is left out. */
 const MAX_OUT_OF_RANGE = 0.01;
@@ -26,6 +26,13 @@ const MAX_HEIGHT_RATE = 100;
 const MAX_AIRSPEED_RATE = 120;
 /** A height sensor that moves less than this (m) all session tells nothing. */
 const MIN_HEIGHT_RANGE = 1;
+
+/** Taken over as they are, unless always 0 (nothing connected) or the session has them already. */
+const PLAIN: ChannelId[] = [
+  "rpm_sensor", "temperature.external", "powerbox.voltage.1", "powerbox.voltage.2", "powerbox.consumed.1", "powerbox.consumed.2",
+  "turbine.throttle", "turbine.voltage", "turbine.pump_voltage", "turbine.rpm", "turbine.egt", "turbine.fuel_flow", "fuel.left",
+  "fuel.used.a", "fuel.used.b", "fuel.flow.a", "fuel.flow.b", "as3x_gain.roll", "as3x_gain.pitch", "as3x_gain.yaw",
+];
 
 const known = (ch: Channel | undefined) => (ch ? Array.from(ch.v).filter((x) => !Number.isNaN(x)) : []);
 const hasValue = (ch: Channel | undefined) => known(ch).some((x) => x !== 0);
@@ -126,7 +133,7 @@ export function applyFallbacks(channels: Map<ChannelId, Channel>, sets: Map<stri
     break;
   }
   for (const { ch } of built) {
-    for (const id of ["rpm_sensor", "temperature.external"]) {
+    for (const id of PLAIN) {
       const c = ch.get(id);
       if (!c || channels.has(id) || !hasValue(c)) continue;
       // A speed that never changes is the sensor's time-out value: nothing turns.

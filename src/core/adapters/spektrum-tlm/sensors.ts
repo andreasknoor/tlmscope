@@ -341,6 +341,81 @@ export const SENSORS: Record<string, SensorDef> = {
     note: "Signed, big-endian, 0.196791 A per count. Agrees with the motor controller and with the flight pack sensor (0x34) where a log has both. Some receivers send a constant 5 counts with nothing connected.",
     decode: (p) => [{ name: "Current", unit: "A", value: r(i16be(p, 2) * 0.196791, 2), channel: "motor_current", fallback: true }],
   },
+  "0x0a": {
+    label: "PowerBox",
+    understood: "full",
+    note: "Big-endian. Two batteries: voltage (0.01 V) and charge used (mAh). Some other devices send their battery in this packet too. The voltage agrees with the receiver's voltage input in most logs that have both. The charge is near that of the current sensors in some logs and far from it in others. Byte 15: alarms (bits 0–1 voltage, 2–3 capacity).",
+    decode: (p) => [
+      ...[1, 2].flatMap((k) => {
+        const volts = u16be(p, 2 * k);
+        const mah = u16be(p, 4 + 2 * k);
+        return [
+          { name: `Voltage ${k}`, unit: "V", value: volts >= 100 && volts < 10000 ? r(volts / 100) : null, channel: `powerbox.voltage.${k}`, fallback: true },
+          { name: `Charge used ${k}`, unit: "mAh", value: mah >= 65_000 ? null : mah, channel: `powerbox.consumed.${k}`, fallback: true },
+        ];
+      }),
+      { name: "Alarms (byte 15)", unit: "", value: p[15] },
+    ],
+  },
+  "0x15": {
+    label: "Turbine (JetCat)",
+    understood: "partial",
+    note: "Decimal digits (BCD), low byte first. Speed, exhaust temperature and battery voltage are plausible on several turbines, and the speed follows the fuel flow. Byte 2 is the state of the control unit (the meaning depends on its maker), byte 14 the reason of the last stop.",
+    decode: (p) => {
+      const bcd = (o: number, n: number, scale = 1) => { const v = bcdLe(p, o, n); return v === null ? null : r(v * scale); };
+      return [
+        { name: "State (byte 2)", unit: "", value: p[2] },
+        { name: "Turbine throttle", unit: "%", value: bcd(3, 1), channel: "turbine.throttle", fallback: true },
+        { name: "Control unit battery", unit: "V", value: positive(bcd(4, 2, 0.01)), channel: "turbine.voltage", fallback: true },
+        { name: "Pump voltage", unit: "V", value: bcd(6, 2, 0.01), channel: "turbine.pump_voltage", fallback: true },
+        { name: "Turbine speed", unit: "1/min", value: bcd(8, 4), channel: "turbine.rpm", fallback: true },
+        { name: "Exhaust temperature", unit: "°C", value: bcd(12, 2), channel: "turbine.egt", fallback: true },
+        { name: "Reason of last stop (byte 14)", unit: "", value: p[14] },
+      ];
+    },
+  },
+  "0x19": {
+    label: "Turbine (JetCat), second message",
+    understood: "full",
+    note: "Decimal digits (BCD), low byte first. The fuel left falls by as much as the fuel flow adds up to. Below zero the tank value wraps to 65535 and is left out.",
+    decode: (p) => {
+      const left = bcdLe(p, 4, 4);
+      const flow = bcdLe(p, 2, 2);
+      return [
+        { name: "Turbine fuel flow", unit: "ml/min", value: flow === null || flow > 5000 ? null : flow, channel: "turbine.fuel_flow", fallback: true },
+        { name: "Fuel left", unit: "ml", value: left === null || left > 60_000 ? null : left, channel: "fuel.left", fallback: true },
+        { name: "Control unit battery charge", unit: "%", value: bcdLe(p, 8, 1) },
+      ];
+    },
+  },
+  "0x1f": {
+    label: "AS3X gains (legacy)",
+    understood: "full",
+    note: "Bytes 2–4: set-up gains, 5–7: heading hold gains, 8–10: the gains in use now, for roll, pitch and yaw. The gains in use stay within the set-up or heading hold gains in nearly all packets. Byte 11: flight mode (bits 0–1) when bit 7 is set. The bytes after it are not used.",
+    decode: (p) => [
+      ...(["roll", "pitch", "yaw"] as const).flatMap((axis, k) => [
+        { name: `Set-up gain ${axis}`, unit: "", value: p[2 + k] },
+        { name: `Heading hold gain ${axis}`, unit: "", value: p[5 + k] },
+        { name: `Gain in use ${axis}`, unit: "", value: p[8 + k] > 200 ? null : p[8 + k], channel: `as3x_gain.${axis}`, fallback: true },
+      ]),
+      { name: "Flight mode (byte 11)", unit: "", value: p[11] & 0x80 && p[11] !== 0xff ? p[11] & 3 : null },
+    ],
+  },
+  "0x22": {
+    label: "Fuel flow",
+    understood: "full",
+    note: "Little-endian, two tanks: fuel used (0.1 ml), flow (0.01 ml/min), temperature (0.1 °C). In some logs the fuel used matches the flow added up over time, in others the two differ clearly.",
+    decode: (p) => [["A", 2], ["B", 8]].flatMap(([n, o]) => {
+      const at = o as number;
+      const v = (k: number, scale: number) => r(none16(u16le(p, at + k), scale));
+      const id = (n as string).toLowerCase();
+      return [
+        { name: `Fuel used ${n}`, unit: "ml", value: v(0, 0.1), channel: `fuel.used.${id}`, fallback: true },
+        { name: `Fuel flow ${n}`, unit: "ml/min", value: v(2, 0.01), channel: `fuel.flow.${id}`, fallback: true },
+        { name: `Temperature ${n}`, unit: "°C", value: v(4, 0.1) },
+      ];
+    }),
+  },
   "0x11": {
     label: "Airspeed sensor",
     understood: "partial",
@@ -450,14 +525,9 @@ function decodeFlightLog(p: Uint8Array): Field[] {
 export const KNOWN_UNDECODED: Record<string, string> = {
   "0x01": "Voltage sensor",
   "0x02": "Temperature sensor",
-  "0x0a": "PowerBox",
   "0x0b": "Lap timer",
   "0x0d": "Video transmitter",
-  "0x15": "Turbine (JetCat)",
-  "0x19": "Turbine (JetCat), second message",
   "0x1b": "Attitude and compass",
-  "0x1f": "AS3X gains (legacy)",
-  "0x22": "Fuel flow",
   "0x24": "Alpha6 stabilizer",
   "0x26": "GPS, binary format",
   "0x36": "Digital inputs and tank pressure",

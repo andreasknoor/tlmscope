@@ -114,3 +114,41 @@ describe("settings in the header blocks", () => {
     expect(log([h], () => new Packet(0x7f)).durationS).toBeCloseTo((N - 1) * 0.5);
   });
 });
+
+describe("PowerBox, turbine, fuel and legacy gains", () => {
+  const bytes = (p: Packet, o: number, ...b: number[]) => { b.forEach((x, k) => p.i8(o + k, x)); return p; };
+  it("PowerBox: voltage and charge, an unused second battery is absent", () => {
+    const ch = parse((k) => new Packet(0x0a).u16be(2, 1537).u16be(4, 0xff9c).u16be(6, k));
+    expect(ch.get("powerbox.voltage.1")!.v[0]).toBe(15.37);
+    expect(ch.get("powerbox.consumed.1")!.v[N - 1]).toBe(N - 1);
+    expect(ch.has("powerbox.voltage.2")).toBe(false);
+    expect(ch.has("powerbox.consumed.2")).toBe(false);
+    expect(ch.has("pack_voltage")).toBe(false);
+  });
+  it("turbine: BCD values, damaged digits are no data", () => {
+    const ch = parse((k) => bytes(new Packet(0x15), 2, 0x57, k ? 0x89 : 0xff, 0x30, 0x08, 0x97, 0x01, 0x00, 0x65, 0x14, 0x00, 0x48, 0x03));
+    expect(ch.get("turbine.rpm")!.v[0]).toBe(146500);
+    expect(ch.get("turbine.egt")!.v[0]).toBe(348);
+    expect(ch.get("turbine.voltage")!.v[0]).toBe(8.3);
+    expect(ch.get("turbine.pump_voltage")!.v[0]).toBe(1.97);
+    expect(Number.isNaN(ch.get("turbine.throttle")!.v[0])).toBe(true);
+    expect(ch.get("turbine.throttle")!.v[1]).toBe(89);
+  });
+  it("turbine: fuel left, also below zero", () => {
+    const ch = parse((k) => bytes(new Packet(0x19), 2, 0x16, 0x05, ...(k < 100 ? [0x31, 0x07] : [0x94, 0x46, 0x06])));
+    expect(ch.get("turbine.fuel_flow")!.v[0]).toBe(516);
+    expect(ch.get("fuel.left")!.v[0]).toBe(731);
+    expect(Number.isNaN(ch.get("fuel.left")!.v[150])).toBe(true);
+  });
+  it("fuel flow", () => {
+    const ch = parse((k) => new Packet(0x22).u16le(2, 10 * k).u16le(4, 25043).u16le(6, 0xffff).u16le(8, 0xffff).u16le(10, 0xffff));
+    expect(ch.get("fuel.used.a")!.v[5]).toBe(5);
+    expect(ch.get("fuel.flow.a")!.v[0]).toBe(250.43);
+    expect(ch.has("fuel.used.b")).toBe(false);
+  });
+  it("legacy AS3X gains in use, 0x05 comes first", () => {
+    const legacy = () => bytes(new Packet(0x1f), 2, 50, 40, 30, 0, 0, 0, 25, 20, 15, 0x82);
+    expect(parse(legacy).get("as3x_gain.pitch")!.v[0]).toBe(20);
+    expect(parse(legacy, () => bytes(new Packet(0x05), 2, 1, 2, 0x80, 0x80, 44, 45, 46)).get("as3x_gain.pitch")!.v[0]).toBe(45);
+  });
+});

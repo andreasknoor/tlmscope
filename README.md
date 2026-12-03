@@ -203,6 +203,10 @@ Ids may also be `stick.*`, `switch.*` (control inputs) or `raw:*` (decoded but u
 | `rx_voltage` | V | numeric | power | Supply voltage at the receiver. |
 | `bec_voltage` | V | numeric | power | Output voltage of the receiver power supply (BEC). |
 | `bec_current` | A | numeric | power | Current drawn from the BEC. |
+| `powerbox.voltage.1` | V | numeric | power | Voltage of the first battery at a PowerBox or a device that sends the same packet. |
+| `powerbox.voltage.2` | V | numeric | power | Voltage of the second battery at a PowerBox. |
+| `powerbox.consumed.1` | mAh | numeric | power | Charge used from the first battery, as counted by the device. |
+| `powerbox.consumed.2` | mAh | numeric | power | Charge used from the second battery, as counted by the device. |
 | `motor_current` | A | numeric | motor | Current drawn by the motor, measured by the motor controller or, without one, by a separate current sensor. |
 | `consumed_mah` | mAh | numeric | motor | Charge used since the session start. Derived from motor current unless a sensor measures it. |
 | `throttle_output` | % | numeric | motor | Throttle as seen by the motor controller. |
@@ -213,6 +217,17 @@ Ids may also be `stick.*`, `switch.*` (control inputs) or `raw:*` (decoded but u
 | `temperature.external` | °C | numeric | motor | Temperature from a probe at the receiver. Where it is mounted is not in the log. |
 | `temperature.esc` | °C | numeric | motor | Temperature of the motor controller (FETs). |
 | `temperature.bec` | °C | numeric | motor | Temperature of the BEC. |
+| `turbine.rpm` | 1/min | numeric | motor | Shaft speed reported by the turbine's control unit. |
+| `turbine.egt` | °C | numeric | motor | Exhaust gas temperature of the turbine. |
+| `turbine.throttle` | % | numeric | motor | Throttle as seen by the turbine's control unit. |
+| `turbine.voltage` | V | numeric | motor | Battery voltage of the turbine's control unit. |
+| `turbine.pump_voltage` | V | numeric | motor | Voltage of the turbine's fuel pump. |
+| `turbine.fuel_flow` | ml/min | numeric | motor | Fuel flow reported by the turbine's control unit. |
+| `fuel.left` | ml | numeric | motor | Fuel left in the tank, worked out by the turbine's control unit. |
+| `fuel.used.a` | ml | numeric | motor | Fuel used, first flow sensor. |
+| `fuel.used.b` | ml | numeric | motor | Fuel used, second flow sensor. |
+| `fuel.flow.a` | ml/min | numeric | motor | Fuel flow, first flow sensor. |
+| `fuel.flow.b` | ml/min | numeric | motor | Fuel flow, second flow sensor. |
 | `cell_voltage.1` | V | numeric | battery | Voltage of cell 1. Checked for frozen values. |
 | `cell_voltage.2` | V | numeric | battery | Voltage of cell 2. Checked for frozen values. |
 | `cell_voltage.3` | V | numeric | battery | Voltage of cell 3. Checked for frozen values. |

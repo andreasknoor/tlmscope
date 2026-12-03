@@ -20,6 +20,10 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.37", date: "2026-12-03", changes: [
+    ["new", "PowerBox, turbine and fuel flow sensors in the Compare tab.", "highlight"],
+    ["new", "AS3X gains of older receivers in the Compare tab."],
+  ] },
   { version: "2.36", date: "2026-12-03", changes: [
     ["new", "Rotor or propeller speed, using poles and gear ratio set at the transmitter.", "highlight"],
     ["fix", "Logs with a finer time step no longer show times 2.7 times too long."],

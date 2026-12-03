@@ -11,7 +11,7 @@ export type ChannelId = string;
 /** Units used by channels. SI where it exists, plus a few domain units. */
 export type Unit =
   | "m" | "m/s" | "V" | "A" | "mAh" | "%" | "°C" | "dBm" | "g" | "°/s" | "°" | "1/min"
-  | "s" | "count" | "" | "?";
+  | "s" | "ml" | "ml/min" | "count" | "" | "?";
 
 export type ChannelKind =
   /** A measured or derived number per sample. */
