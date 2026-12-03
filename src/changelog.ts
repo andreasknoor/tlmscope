@@ -20,6 +20,11 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.34", date: "2026-12-03", changes: [
+    ["new", "Current, charge used and battery voltage from separate sensors, without a Smart controller.", "highlight"],
+    ["new", "Speed, temperature and voltage sensors of the receiver in the Compare tab."],
+    ["new", "Data inventory: receiver pack current and charge, and the 6-cell LiPo monitor."],
+  ] },
   { version: "2.33", date: "2026-12-03", changes: [
     ["fix", "Link counters holding values of other sensors are left out instead of shown as fades."],
     ["fix", "ESC temperatures, ESC voltages and link counters: more no-data values are recognised."],

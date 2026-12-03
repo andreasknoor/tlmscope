@@ -3,6 +3,7 @@ import { normaliseSession, toSessionCounter } from "../../model/normalise.ts";
 import type { BatteryIdentity, LogAdapter, LogFile, ParseWarning, RawFieldStat, RawStream, Session } from "../../model/types.ts";
 import { readBlocks, PACKET_SIZE, type RawSession } from "./blocks.ts";
 import { ascii, bcdLe, hex, u16le } from "./bytes.ts";
+import { applyFallbacks } from "./fallback.ts";
 import { cleanLinkCounters, percentInsteadOfFades } from "./counters.ts";
 import { GPS_FIX_CATEGORIES, GPS_FLAG, KNOWN_UNDECODED, movedSensors, SENSORS, streamKey, unwrapPacket, type Field } from "./sensors.ts";
 
@@ -88,6 +89,7 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
   let gpsAltHigh = 0;
   let gpsSpeed: number | null = null;
   const gpsAlt: GpsAltSample[] = [];
+  const fallbacks = new Map<string, ChannelSet>();
   let prevTick = -Infinity;
   let backwards = 0;
   // 0xFF carries the flight log on receivers that send no 0x7F. Next to 0x7F it is a stray copy with other counters.
@@ -142,7 +144,12 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
       const unit = f.channel.startsWith("raw:") ? "?" : (f.unit as never);
       const kind = f.counter ? "counter" : f.categorical ? "categorical" : "numeric";
       const source = { sensor: `${key} ${def?.label ?? ""}`.trim(), field: f.name, ...(key.startsWith("0x7a") ? { transmitter: true } : {}) };
-      set.get(f.channel, unit, source, kind).push(t, f.value);
+      let target = set;
+      if (f.fallback) {
+        target = fallbacks.get(key) ?? new ChannelSet();
+        fallbacks.set(key, target);
+      }
+      target.get(f.channel, unit, source, kind).push(t, f.value);
     }
 
     // special packets
@@ -191,6 +198,7 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
   // build channels
   const channels = set.build();
   for (const id of ["temperature.battery", "temperature.esc", "temperature.bec"]) if (noSensor(channels.get(id))) channels.delete(id);
+  applyFallbacks(channels, fallbacks);
   percentInsteadOfFades(channels);
   const foreign = cleanLinkCounters(channels);
   if (foreign) warnings.push({ code: "foreign-link-counters", message: `${foreign} link counters go up and down; they hold values of other sensors and are left out.`, session: rs.index });

@@ -41,16 +41,19 @@ export const CATALOGUE: CatalogueEntry[] = [
   e("climb_rate.2_0s", "m/s", "flight", "Climb rate (2 s)", "Steigrate (2 s)", "Vertical speed over 2 s."),
   e("climb_rate.3_0s", "m/s", "flight", "Climb rate (3 s)", "Steigrate (3 s)", "Vertical speed over 3 s."),
   // power
-  e("pack_voltage", "V", "power", "Battery voltage", "Akkuspannung", "Voltage of the flight battery, as measured by the motor controller.", { frozenCheck: loadCheck }),
+  e("pack_voltage", "V", "power", "Battery voltage", "Akkuspannung", "Voltage of the flight battery, measured by the motor controller or, without one, by a separate voltage sensor that behaves like a flight battery.", { frozenCheck: loadCheck }),
+  e("external_voltage", "V", "power", "Measured voltage", "Gemessene Spannung", "Voltage of the receiver's voltage input, when it is not known to be the flight battery."),
   e("rx_voltage", "V", "power", "Receiver voltage", "Empfängerspannung", "Supply voltage at the receiver."),
   e("bec_voltage", "V", "power", "BEC voltage", "BEC-Spannung", "Output voltage of the receiver power supply (BEC)."),
   e("bec_current", "A", "power", "BEC current", "BEC-Strom", "Current drawn from the BEC."),
   // motor
-  e("motor_current", "A", "motor", "Motor current", "Motorstrom", "Current drawn by the motor."),
+  e("motor_current", "A", "motor", "Motor current", "Motorstrom", "Current drawn by the motor, measured by the motor controller or, without one, by a separate current sensor."),
   e("consumed_mah", "mAh", "motor", "Charge used", "Verbrauchte Ladung", "Charge used since the session start. Derived from motor current unless a sensor measures it."),
   e("throttle_output", "%", "motor", "Throttle", "Gas", "Throttle as seen by the motor controller."),
   e("power_output", "%", "motor", "Power output", "Ausgangsleistung", "Output power of the motor controller in percent."),
   e("rpm_electrical", "1/min", "motor", "Motor speed (electrical)", "Motordrehzahl (elektrisch)", "Electrical rpm. Shaft rpm = electrical rpm / (poles / 2)."),
+  e("rpm_sensor", "1/min", "motor", "Speed sensor", "Drehzahlsensor", "Pulses per minute from the receiver's speed sensor. Not confirmed yet: divide by the pulses per turn (blades, magnets or pole pairs)."),
+  e("temperature.external", "°C", "motor", "Temperature sensor", "Temperatursensor", "Temperature from a probe at the receiver. Where it is mounted is not in the log."),
   e("temperature.esc", "°C", "motor", "Controller temperature", "Reglertemperatur", "Temperature of the motor controller (FETs)."),
   e("temperature.bec", "°C", "motor", "BEC temperature", "BEC-Temperatur", "Temperature of the BEC."),
   // battery

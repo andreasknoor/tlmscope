@@ -197,15 +197,18 @@ Ids may also be `stick.*`, `switch.*` (control inputs) or `raw:*` (decoded but u
 | `climb_rate.1_5s` | m/s | numeric | flight | Vertical speed over 1.5 s. |
 | `climb_rate.2_0s` | m/s | numeric | flight | Vertical speed over 2 s. |
 | `climb_rate.3_0s` | m/s | numeric | flight | Vertical speed over 3 s. |
-| `pack_voltage` | V | numeric | power | Voltage of the flight battery, as measured by the motor controller. Checked for frozen values. |
+| `pack_voltage` | V | numeric | power | Voltage of the flight battery, measured by the motor controller or, without one, by a separate voltage sensor that behaves like a flight battery. Checked for frozen values. |
+| `external_voltage` | V | numeric | power | Voltage of the receiver's voltage input, when it is not known to be the flight battery. |
 | `rx_voltage` | V | numeric | power | Supply voltage at the receiver. |
 | `bec_voltage` | V | numeric | power | Output voltage of the receiver power supply (BEC). |
 | `bec_current` | A | numeric | power | Current drawn from the BEC. |
-| `motor_current` | A | numeric | motor | Current drawn by the motor. |
+| `motor_current` | A | numeric | motor | Current drawn by the motor, measured by the motor controller or, without one, by a separate current sensor. |
 | `consumed_mah` | mAh | numeric | motor | Charge used since the session start. Derived from motor current unless a sensor measures it. |
 | `throttle_output` | % | numeric | motor | Throttle as seen by the motor controller. |
 | `power_output` | % | numeric | motor | Output power of the motor controller in percent. |
 | `rpm_electrical` | 1/min | numeric | motor | Electrical rpm. Shaft rpm = electrical rpm / (poles / 2). |
+| `rpm_sensor` | 1/min | numeric | motor | Pulses per minute from the receiver's speed sensor. Not confirmed yet: divide by the pulses per turn (blades, magnets or pole pairs). |
+| `temperature.external` | °C | numeric | motor | Temperature from a probe at the receiver. Where it is mounted is not in the log. |
 | `temperature.esc` | °C | numeric | motor | Temperature of the motor controller (FETs). |
 | `temperature.bec` | °C | numeric | motor | Temperature of the BEC. |
 | `cell_voltage.1` | V | numeric | battery | Voltage of cell 1. Checked for frozen values. |

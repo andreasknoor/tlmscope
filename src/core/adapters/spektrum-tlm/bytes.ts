@@ -28,3 +28,4 @@ export const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16
 
 export const ascii = (b: Uint8Array): string =>
   Array.from(b, (x) => (x >= 32 && x < 127 ? String.fromCharCode(x) : " ")).join("");
+export const i16le = (b: Uint8Array, o: number): number => (u16le(b, o) << 16) >> 16;

@@ -1,7 +1,7 @@
 import type { ChannelId, Unit } from "../../model/types.ts";
 import { MAX_COUNT } from "./counters.ts";
 import { isAddressed } from "./ids.ts";
-import { bcdLe, i16be, i8, u16be, u16le, u32le } from "./bytes.ts";
+import { bcdLe, i16be, i16le, i8, u16be, u16le, u32le } from "./bytes.ts";
 
 /**
  * Spektrum X-Bus sensor packets (16 bytes: byte 0 = sensor id, byte 1 = secondary id).
@@ -20,6 +20,8 @@ export interface Field {
   counter?: boolean;
   /** Value is an index for a categorical channel. */
   categorical?: boolean;
+  /** A separate sensor's reading of a value other sensors measure too: used as `fallback.ts` decides. */
+  fallback?: boolean;
 }
 
 export interface SensorDef {
@@ -333,6 +335,53 @@ export const SENSORS: Record<string, SensorDef> = {
     note: "Written when the pilot sets the height to zero at the transmitter. Bytes 4–7: the height that counts as zero from then on (signed, little-endian, 0.1 m; it equals the vario height at that moment). The recorded heights themselves do not change.",
     decode: (p) => [{ name: "Height set as zero", unit: "m", value: (p[4] | (p[5] << 8) | (p[6] << 16) | (p[7] << 24)) / 10 }],
   },
+  "0x03": {
+    label: "Current sensor",
+    understood: "full",
+    note: "Signed, big-endian, 0.196791 A per count. Agrees with the motor controller and with the flight pack sensor (0x34) where a log has both. Some receivers send a constant 5 counts with nothing connected.",
+    decode: (p) => [{ name: "Current", unit: "A", value: r(i16be(p, 2) * 0.196791, 2), channel: "motor_current", fallback: true }],
+  },
+  "0x18": {
+    label: "Receiver pack current and charge",
+    understood: "full",
+    note: "Little-endian. The voltages match the receiver's own reading, the charge matches the current added up over time.",
+    decode: (p) => [["A", 2, 0], ["B", 8, 4]].flatMap(([n, o, shift]) => {
+      const amps = i16le(p, o as number);
+      const none = amps === 0x7fff || amps === -1;
+      return [
+        { name: `Current ${n}`, unit: "A", value: none ? null : r(amps / 100) },
+        { name: `Charge used ${n}`, unit: "mAh", value: none ? null : r((u16le(p, (o as number) + 2) + (((p[15] >> (shift as number)) & 0xf) << 16)) / 10) },
+        { name: `Voltage ${n}`, unit: "V", value: none || u16le(p, (o as number) + 4) === 0xffff ? null : r(u16le(p, (o as number) + 4) / 100) },
+      ];
+    }),
+  },
+  "0x34": {
+    label: "Flight pack current and charge",
+    understood: "full",
+    note: "Little-endian. The current agrees with the motor controller, the charge with the current added up over time. The charge starts again now and then, so the app adds up the current itself.",
+    decode: (p) => [["A", 2], ["B", 8]].flatMap(([n, o]) => {
+      const at = o as number;
+      const v = (k: number) => (i16le(p, k) === 0x7fff || i16le(p, k) === -1 ? null : i16le(p, k));
+      const tenth = (x: number | null) => (x === null ? null : r(x / 10));
+      const temp = tenth(v(at + 4));
+      return [
+        { name: `Current ${n}`, unit: "A", value: tenth(v(at)), ...(n === "A" ? { channel: "motor_current", fallback: true } : {}) },
+        { name: `Charge used ${n}`, unit: "mAh", value: v(at + 2) },
+        { name: `Temperature ${n}`, unit: "°C", value: temp !== null && temp > 0 && temp <= 150 ? temp : null },
+      ];
+    }),
+  },
+  "0x3a": {
+    label: "LiPo monitor, 6 cells",
+    understood: "partial",
+    note: "Little-endian, 0.01 V per cell. Not confirmed yet: seen on one model only, so the cells are listed here but not rated.",
+    decode: (p) => [
+      ...[1, 2, 3, 4, 5, 6].map((k) => {
+        const c = u16le(p, 2 * k);
+        return { name: `Cell ${k}`, unit: "V", value: c === 0 || c > 500 ? null : c / 100 };
+      }),
+    ],
+  },
   "0x00": { label: "Empty slot", understood: "none", note: "No sensor id. Mostly zeros; some records carry fragments of other packets.", decode: () => [] },
 };
 
@@ -344,14 +393,19 @@ function decodeRpm(p: Uint8Array): Field[] {
   const dbm = (v: number) => (v < -1 && v > -128 ? v : null);
   const pct = (v: number) => (v > 0 && v <= 100 ? v : null);
   const temp = i16be(p, 6);
+  const pulse = u16be(p, 2);
+  const volts = u16be(p, 4);
   const uptime = u16be(p, 14);
   return [
     { name: "Signal", unit: "dBm", value: dbm(a), channel: "signal_dbm" },
     { name: "Signal quality", unit: "%", value: pct(b) ?? pct(a), channel: "signal_quality" },
     { name: "Signal, second antenna", unit: "dBm", value: dbm(b) },
     { name: "Pulse time", unit: "µs", value: none16(u16be(p, 2), 1) },
-    { name: "Voltage", unit: "V", value: r(none16(u16be(p, 4), 0.01)) },
-    { name: "Temperature", unit: "°F", value: temp === 0x7fff ? null : temp },
+    // Nothing turning: the sensor sends its time-out, about 22 or 60 ms.
+    { name: "Speed sensor", unit: "1/min", value: pulse >= 100 && pulse < 60000 && !(pulse >= 22000 && pulse <= 22300) ? Math.round(6e7 / pulse) : null, channel: "rpm_sensor", fallback: true },
+    { name: "Voltage", unit: "V", value: volts > 0 && volts < 10000 ? r(volts / 100) : null, channel: "external_voltage", fallback: true },
+    // °F in the log. An open input reads far below zero (−115 °F, −46 °F …).
+    { name: "Temperature", unit: "°C", value: temp > -22 && temp <= 1112 && temp !== -1 ? r((temp - 32) / 1.8, 1) : null, channel: "temperature.external", fallback: true },
     { name: "Receiver uptime", unit: "s", value: uptime === 0 ? null : uptime & 0x7fff, channel: "raw:spektrum.0x7e.u16@14" },
     { name: "Restarted in flight (fast boot)", unit: "", value: uptime === 0 ? null : uptime >> 15 },
   ];
@@ -375,23 +429,19 @@ function decodeFlightLog(p: Uint8Array): Field[] {
 export const KNOWN_UNDECODED: Record<string, string> = {
   "0x01": "Voltage sensor",
   "0x02": "Temperature sensor",
-  "0x03": "Current sensor",
   "0x0a": "PowerBox",
   "0x0b": "Lap timer",
   "0x0d": "Video transmitter",
   "0x11": "Airspeed sensor",
   "0x12": "Altitude sensor",
   "0x15": "Turbine (JetCat)",
-  "0x18": "Receiver pack current and charge",
   "0x19": "Turbine (JetCat), second message",
   "0x1b": "Attitude and compass",
   "0x1f": "AS3X gains (legacy)",
   "0x22": "Fuel flow",
   "0x24": "Alpha6 stabilizer",
   "0x26": "GPS, binary format",
-  "0x34": "Flight pack current and charge",
   "0x36": "Digital inputs and tank pressure",
-  "0x3a": "LiPo monitor, 6 cells",
   "0x3f": "LiPo monitor, 14 cells",
   "0x43": "Receiver Smart battery",
   "0x50": "User-defined sensor",
