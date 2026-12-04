@@ -20,6 +20,7 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.41", date: "2026-12-04", changes: [["new", "The demo glider and the 3D plane now fly in the Rhön, near the Wasserkuppe."]] },
   { version: "2.40", date: "2026-12-04", changes: [
     ["new", "Turbine jets: speed, exhaust temperature, fuel left and PowerBox batteries in Motor & energy.", "highlight"],
     ["new", "Turbine models fly as a jet in the 3D replay, the exhaust glowing with the throttle.", "highlight"],

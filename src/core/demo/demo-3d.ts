@@ -9,7 +9,7 @@
  * than the main receiver in the knife edge and the tumbles. All values are invented and deterministic.
  */
 import { modelHeader, Packet, sensorHeader, type EncodedRecord } from "../adapters/spektrum-tlm/encode.ts";
-import { DEMO_HOME, DEMO_START_UNIX } from "./demo-flight.ts";
+import { DEMO_GROUND_M, DEMO_HOME, DEMO_START_UNIX } from "./demo-flight.ts";
 
 /** Ground test 53 minutes after the glider's start, the flight seven minutes after that. */
 export const DEMO_GROUND_TEST_UNIX = DEMO_START_UNIX + 53 * 60;
@@ -200,7 +200,7 @@ function records(sim: State[], startUnix: number, tickBase: number, mahBefore: n
       recs.push({ tick: tick + 6, packet: p.b });
       const lat = DEMO_HOME.lat + s.north / ky, lon = DEMO_HOME.lon + s.east / kx;
       const bcdDeg = (d: number) => Math.floor(d) * 1_000_000 + Math.round((d - Math.floor(d)) * 60 * 10_000);
-      const gpsAlt = 312 + s.alt;
+      const gpsAlt = DEMO_GROUND_M + s.alt;
       recs.push({ tick: tick + 7, packet: new Packet(0x16).bcdLe(2, 2, (gpsAlt % 1000) * 10).bcdLe(4, 4, bcdDeg(lat)).bcdLe(8, 4, bcdDeg(lon)).bcdLe(12, 2, s.heading * 10).bcdLe(14, 1, 9).u8(15, 1 | 2 | 8 | 16 | 32).b });
       recs.push({ tick: tick + 8, packet: new Packet(0x17).bcdLe(2, 2, (s.speed / 0.514444) * 10).bcdLe(4, 4, 150500).bcdLe(8, 1, 12).bcdLe(9, 1, Math.floor(gpsAlt / 1000)).b });
     }

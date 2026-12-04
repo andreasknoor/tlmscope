@@ -8,9 +8,14 @@
  */
 import { encodeTlm, modelHeader, Packet, sensorHeader, type EncodedRecord } from "../adapters/spektrum-tlm/encode.ts";
 
-/** Start: 14 June 2026, 14:05 UTC. Home: an invented field. */
+/**
+ * Start: 14 June 2026, 14:05 UTC. Home: a meadow in the Rhön, a little over 2 km south-west of the Wasserkuppe,
+ * the cradle of gliding, near the Guckaisee; outside the 1.5 km that models keep from the gliding site on the summit, and no club's slope.
+ */
 export const DEMO_START_UNIX = Date.UTC(2026, 5, 14, 14, 5, 0) / 1000;
-export const DEMO_HOME = { lat: 51.1262, lon: 10.4005 };
+export const DEMO_HOME = { lat: 50.4847, lon: 9.909 };
+/** Ground level at the home spot above sea level (m), for the GPS altitude. */
+export const DEMO_GROUND_M = 800;
 
 type Phase = "ground" | "motor" | "glide" | "thermal" | "landing";
 
@@ -124,7 +129,7 @@ export function demoGliderSession(): { headers: Uint8Array[]; records: EncodedRe
       // GPS, 2 Hz
       const lat = DEMO_HOME.lat + s.north / ky, lon = DEMO_HOME.lon + s.east / kx;
       const bcdDeg = (d: number) => Math.floor(d) * 1_000_000 + Math.round((d - Math.floor(d)) * 60 * 10_000);
-      const gpsAlt = 312 + s.alt;
+      const gpsAlt = DEMO_GROUND_M + s.alt;
       recs.push({ tick: tick + 7, packet: new Packet(0x16).bcdLe(2, 2, (gpsAlt % 1000) * 10).bcdLe(4, 4, bcdDeg(lat)).bcdLe(8, 4, bcdDeg(lon)).bcdLe(12, 2, s.heading * 10).bcdLe(14, 1, 9).u8(15, 1 | 2 | 8 | 16 | 32).b });
       const speed = i > 0 ? Math.hypot(s.east - sim[i - 1].east, s.north - sim[i - 1].north) / 0.1 : 0;
       recs.push({ tick: tick + 8, packet: new Packet(0x17).bcdLe(2, 2, (speed / 0.514444) * 10).bcdLe(4, 4, 140500).bcdLe(8, 1, 11).bcdLe(9, 1, Math.floor(gpsAlt / 1000)).b });
