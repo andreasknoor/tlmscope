@@ -145,7 +145,8 @@ export function dataIssues(session: Session, kind: string, batteryExpected: bool
   }
   if (kind === "flight") {
     if (heightFlat) issues.push({ kind: "height-flat", level: 2 });
-    if (!session.battery && batteryExpected) issues.push({ kind: "battery-not-reporting", level: 2 });
+    // A turbine model has no flight battery to report.
+    if (!session.battery && batteryExpected && !session.channels.has("turbine.rpm")) issues.push({ kind: "battery-not-reporting", level: 2 });
     if (session.battery && !session.channels.has("cell_voltage.1")) issues.push({ kind: "no-cell-voltages", level: 2 });
   }
   return issues;

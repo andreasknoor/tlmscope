@@ -74,7 +74,8 @@ export function SessionView() {
               {e.a.kind === "flight" && p ? t("app.airtime", { time: airtime(p) }) : t("app.sessionDuration", { time: duration(loc, s.durationS) })}
             </span>
             {e.batteryLetter ? <span className="pill">{batteryName(e)} · {t("app.cycles", { n: s.battery?.chargeCycles ?? "?" })}</span>
-              : e.a.kind !== "transmitter-only" && e.a.kind !== "simulator" ? <span className="pill">{t("app.batteryNotIdentified")}</span> : null}
+              // A turbine model has no flight battery to identify.
+              : e.a.kind !== "transmitter-only" && e.a.kind !== "simulator" && !s.channels.has("turbine.rpm") ? <span className="pill">{t("app.batteryNotIdentified")}</span> : null}
             {multi && modelFilter !== e.model.key && <button className="linkbtn" onClick={() => setModelFilter(e.model.key)}>{t("app.onlyModel", { name: modelName(e.model) })}</button>}
             <span className="lv-more mono">{e.file.fileName} · #{s.index} · {t("app.records", { n: Number(s.meta.records ?? 0) })}{s.meta.modelNameSource ? ` · ${t("app.nameFromFile")}` : ""}</span>
           </div>

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useOnline } from "../offline";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Legend, Tile, useLevelWord, MoreHint } from "../bits";
+import { aircraftShape, exhaustGlow } from "../aircraft-shape";
 import { FlightMap, type LinkEvent, LINE_STYLES, MARKER_STYLES, PATH_MODES, type LineStyle, type MarkerStyle, type PathMode } from "../charts/FlightMap";
 import type { MapPrefs } from "../map-prefs";
 import { Replay } from "../charts/Replay";
@@ -144,6 +145,9 @@ function GpsView() {
   // The stork flaps its wings in motor climbs and glides otherwise.
   const flapping = useMemo(() => p?.phaseAt.map((k) => k === "motor") ?? [], [p]);
   const air = useMemo(() => ({ start: p?.airStart ?? null, end: p?.airEnd ?? null }), [p]);
+  // Turbine models fly as a jet, with the exhaust glowing by the throttle.
+  const shape = aircraftShape((id) => g.has(id));
+  const glow = useMemo(() => (shape === "jet" ? exhaustGlow(g) : undefined), [g, shape]);
   const thrId = g.has("throttle_output") ? "throttle_output" : "throttle_command";
   // The chart to follow the model: height, or the throttle when there is no usable height.
   const followSeries = useMemo(() => hasHeight
@@ -221,7 +225,7 @@ function GpsView() {
             </div>
           </div>}
           <div className="mapwrap">
-            {!online ? <div className="card empty" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 16 }}>{t("path.mapOffline")}</div> : <FlightMap track={tr} height={alt} colorAt={colorAt} marker={marker} pitch={pitch} lineStyle={lineStyle} pathMode={pathMode} markerStyle={markerStyle} shadow={shadow} flapping={flapping} air={air} spots={showThermals ? spots : NO_SPOTS} events={colourBy === "signal" ? linkEvents : undefined} onEvent={showEvent} relief={relief} chase={chase} onChaseEnd={() => chooseView("3d")} onGround={setAgl} failedText={t("path.mapFailed")}
+            {!online ? <div className="card empty" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 16 }}>{t("path.mapOffline")}</div> : <FlightMap track={tr} height={alt} colorAt={colorAt} marker={marker} pitch={pitch} lineStyle={lineStyle} pathMode={pathMode} markerStyle={markerStyle} shape={shape} glow={glow} shadow={shadow} flapping={flapping} air={air} spots={showThermals ? spots : NO_SPOTS} events={colourBy === "signal" ? linkEvents : undefined} onEvent={showEvent} relief={relief} chase={chase} onChaseEnd={() => chooseView("3d")} onGround={setAgl} failedText={t("path.mapFailed")}
               cooperative={{ on: !full, windows: t("path.zoomCtrl"), mac: t("path.zoomCmd"), mobile: t("path.twoFingers") }} />}
             {online && (relief || chase) && marker !== null && (
               <div className="hud" aria-label={t("path.hud")}>

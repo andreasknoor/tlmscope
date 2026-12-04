@@ -4,6 +4,7 @@ import { analyseLogs, batteryUse, withCapacities, type Result } from "../analysi
 import { DEMO_3D_GAINS, DEMO_3D_HOLD_AT_S, DEMO_3D_MODEL } from "./demo-3d.ts";
 import { demoFileTlm } from "./demo-file.ts";
 import { DEMO_HOME, demoFlightTlm } from "./demo-flight.ts";
+import { DEMO_JET_HOME, DEMO_JET_MODEL, DEMO_JET_TANK_ML, DEMO_JET_WIND_MS, simulateJet } from "./demo-jet.ts";
 
 const value = <T>(r: Result<T>): T => {
   if (!r.available) throw new Error("not available");
@@ -94,14 +95,14 @@ describe("synthetic demo flight (end-to-end, including GPS)", () => {
   });
 });
 
-describe("demo file: glider, then the 3D model's bench run and flight", () => {
+describe("demo file: glider, the 3D model's bench run and flight, then the jet", () => {
   const log = parseLog(demoFileTlm(), "demo-flight.TLM");
-  const [glider, bench, flight] = analyseLogs([log]).sessions;
+  const [glider, bench, flight, jet] = analyseLogs([log]).sessions;
 
-  it("holds three sessions of two models, an hour apart", () => {
+  it("holds four sessions of three models", () => {
     expect(log.warnings).toEqual([]);
-    expect(log.sessions.map((s) => s.modelName)).toEqual(["Demo Glider", DEMO_3D_MODEL, DEMO_3D_MODEL]);
-    expect([glider.kind, bench.kind, flight.kind]).toEqual(["flight", "ground-test", "flight"]);
+    expect(log.sessions.map((s) => s.modelName)).toEqual(["Demo Glider", DEMO_3D_MODEL, DEMO_3D_MODEL, DEMO_JET_MODEL]);
+    expect([glider.kind, bench.kind, flight.kind, jet.kind]).toEqual(["flight", "ground-test", "flight", "flight"]);
     expect((flight.session.start.utcMs! - glider.session.start.utcMs!) / 60_000).toBeCloseTo(60, 0);
   });
 
@@ -152,5 +153,73 @@ describe("demo file: glider, then the 3D model's bench run and flight", () => {
   it("runs the motor on the bench without flying", () => {
     expect(value(bench.profile).motorSecs).toBeGreaterThan(5);
     expect(bench.session.battery!.id).toBe(flight.session.battery!.id);
+  });
+
+  describe("the jet on the dry lake", () => {
+    const sim = simulateJet();
+    const ch = (id: string) => { const c = jet.session.channels.get(id)!; return Array.from(c.v).filter((x) => !Number.isNaN(x)); };
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+    it("flies a week later in the Mojave desert, with turbine, fuel, PowerBox, airspeed and height sensor", () => {
+      expect((jet.session.start.utcMs! - glider.session.start.utcMs!) / 86_400_000).toBeCloseTo(6, 0);
+      for (const id of ["turbine.rpm", "turbine.egt", "turbine.throttle", "turbine.fuel_flow", "fuel.left", "fuel.used.a", "powerbox.voltage.1", "powerbox.consumed.2", "airspeed", "altitude", "as3x_gain.roll"]) {
+        expect(jet.session.channels.has(id), id).toBe(true);
+      }
+      const home = value(jet.track).home;
+      expect(home.lat).toBeCloseTo(DEMO_JET_HOME.lat, 2);
+      expect(home.lon).toBeCloseTo(DEMO_JET_HOME.lon, 2);
+      expect(jet.session.battery).toBeUndefined();
+      expect(jet.issues).toEqual([]);
+    });
+
+    it("has a hot start, then flies about seven and a half minutes on the height sensor, with the turbine as the motor", () => {
+      expect(Math.max(...ch("turbine.egt"))).toBeGreaterThan(800);
+      const p = value(jet.profile);
+      expect(p.basis).toBe("height");
+      expect(p.heightSource).toBe("sensor");
+      expect(p.airtimeS).toBeGreaterThan(420);
+      expect(p.airtimeS).toBeLessThan(500);
+      expect(p.lifts).toEqual([]);
+      expect(p.phaseAt.slice(p.airStart!, p.airEnd! + 1).every((k) => k === "motor" || k === "powered")).toBe(true);
+    });
+
+    it("shows the wind: same airspeed both ways, ground speeds twice the wind apart", () => {
+      const pass = (phase: string) => sim.filter((s) => s.phase === phase);
+      const air = (ss: typeof sim) => mean(ss.map((s) => s.v)), gs = (ss: typeof sim) => mean(ss.map((s) => s.gs));
+      const down = pass("pass-downwind"), up = pass("pass-upwind");
+      expect(Math.abs(air(down) - air(up)) * 3.6).toBeLessThan(10);
+      expect(air(down) * 3.6).toBeGreaterThan(320);
+      expect((gs(down) - gs(up)) * 3.6).toBeGreaterThan(1.4 * DEMO_JET_WIND_MS * 3.6);
+      expect(Math.max(...ch("airspeed")) * 3.6).toBeGreaterThan(330);
+    });
+
+    it("pulls almost 9 g in the tight turn", () => {
+      const l = value(jet.loads);
+      expect(l.maxG).toBeGreaterThan(8.3);
+      expect(l.maxG).toBeLessThan(9.3);
+      expect(l.style).toBe("hard");
+    });
+
+    it("lands with about a fifth of the fuel; the flow sensor agrees with the ECU within 5 %", () => {
+      const left = ch("fuel.left");
+      expect(left.at(-1)! / DEMO_JET_TANK_ML).toBeGreaterThan(0.16);
+      expect(left.at(-1)! / DEMO_JET_TANK_ML).toBeLessThan(0.23);
+      const usedEcu = DEMO_JET_TANK_ML - left.at(-1)!, usedSensor = ch("fuel.used.a").at(-1)!;
+      expect(Math.abs(usedSensor / usedEcu - 1)).toBeLessThan(0.05);
+    });
+
+    it("draws more from PowerBox battery 2 than from battery 1", () => {
+      const c1 = ch("powerbox.consumed.1").at(-1)!, c2 = ch("powerbox.consumed.2").at(-1)!;
+      expect(c2 / c1).toBeGreaterThan(1.3);
+      expect(Math.min(...ch("powerbox.voltage.2"))).toBeLessThan(Math.min(...ch("powerbox.voltage.1")));
+    });
+
+    it("loses frames on remote receiver B far out with a strong signal, without a hold", () => {
+      const l = value(jet.link);
+      expect(l.holdsAirborne).toBe(0);
+      expect(l.strongSignal!.perMinute).toBeGreaterThan(20);
+      expect(l.fades.b!).toBeGreaterThan(5 * l.fades.a!);
+      expect(l.moveRemote).toEqual(["b"]);
+    });
   });
 });

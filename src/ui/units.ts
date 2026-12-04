@@ -7,12 +7,14 @@ import { num, type Locale } from "./format";
 export type UnitSystem = "metric" | "imperial";
 export const UNIT_SYSTEMS: UnitSystem[] = ["metric", "imperial"];
 
-/** What a number measures, in SI: m (height, distance), m (long distance, shown in km / mi), m/s (speed, vspeed), °C. */
-export type Quantity = "height" | "distance" | "longDistance" | "speed" | "vspeed" | "temp";
+/** What a number measures, in SI: m (height, distance), m (long distance, shown in km / mi), m/s (speed, vspeed), °C, ml (volume: fuel) and ml/min (flow). */
+export type Quantity = "height" | "distance" | "longDistance" | "speed" | "vspeed" | "temp" | "volume" | "flow";
 
 interface Conv { unit: string; factor: number; offset?: number }
 
 const FT = 3.28084;
+/** Millilitres per US fluid ounce: model fuel is measured in oz in the US. */
+const ML_PER_OZ = 29.5735;
 const TABLE: Record<UnitSystem, Record<Quantity, Conv>> = {
   metric: {
     height: { unit: "m", factor: 1 },
@@ -21,6 +23,8 @@ const TABLE: Record<UnitSystem, Record<Quantity, Conv>> = {
     speed: { unit: "km/h", factor: 3.6 },
     vspeed: { unit: "m/s", factor: 1 },
     temp: { unit: "°C", factor: 1 },
+    volume: { unit: "ml", factor: 1 },
+    flow: { unit: "ml/min", factor: 1 },
   },
   imperial: {
     height: { unit: "ft", factor: FT },
@@ -29,11 +33,13 @@ const TABLE: Record<UnitSystem, Record<Quantity, Conv>> = {
     speed: { unit: "mph", factor: 3600 / 1609.344 },
     vspeed: { unit: "ft/s", factor: FT },
     temp: { unit: "°F", factor: 1.8, offset: 32 },
+    volume: { unit: "oz", factor: 1 / ML_PER_OZ },
+    flow: { unit: "oz/min", factor: 1 / ML_PER_OZ },
   },
 };
 
 /** Catalogue units that have an imperial counterpart (min / max table). */
-const BY_SI_UNIT: Record<string, Quantity> = { m: "height", "m/s": "vspeed", "°C": "temp" };
+const BY_SI_UNIT: Record<string, Quantity> = { m: "height", "m/s": "vspeed", "°C": "temp", ml: "volume", "ml/min": "flow" };
 /** Channels whose unit alone does not say what they measure: a speed over ground is not a climb rate. */
 const BY_CHANNEL: Record<string, Quantity> = { ground_speed: "speed" };
 

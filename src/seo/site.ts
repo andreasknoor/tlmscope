@@ -26,6 +26,7 @@ export const FEATURES = [
   "Height above ground from GPS when there is no vario",
   "Flight modes and stabilization (AS3X, SAFE, heading hold) with the AS3X gain",
   "Thermal detection",
+  "Turbine jets: turbine speed, exhaust temperature, fuel left at landing and PowerBox batteries, with a jet model in the 3D replay",
   "Battery ageing across flights",
   "Total flight time per model and CSV export of the session list",
   "Frame losses and holds marked on the 3D flight path, with a signal and frame loss chart below the map",

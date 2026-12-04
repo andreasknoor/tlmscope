@@ -12,6 +12,7 @@ import { COMPARE_MIN_FLIGHTS, rate, THRESHOLDS } from "@/core/analysis";
 import { PhaseLegend } from "./Overview";
 import { CapacityInput } from "./CapacityInput";
 import { ConsumptionCard, EfficiencyCard } from "./ratings";
+import { PowerBoxSection, TurbineSection } from "./Engine";
 
 function Gauge({ pct }: { pct: number }) {
   const level = rate(pct, THRESHOLDS.batteryUsedPct)!;
@@ -53,6 +54,8 @@ export function EnergyTab() {
   const maxW = power ? maxOf(power.watts) : null;
   const powerSeries = useMemo(() => (power ? [{ data: power.watts, color: "--s-5", unit: "W", digits: 0, fill: 0.1 }] : []), [power]);
   const flight = a.kind === "flight" && p;
+  // Turbine models: the turbine and the fuel instead of battery charge and motor current.
+  if (a.turbine.available) return <TurbineSection />;
 
   return (
     <>
@@ -83,6 +86,7 @@ export function EnergyTab() {
           extra={<div className="sub">{t("energy.powerHint")}</div>} rest={`max ${num(loc, maxW, 0)}\u00a0W`}
           readout={(i) => `${num(loc, power.volts[i], 1)}\u00a0V · ${num(loc, power.amps[i], 1)}\u00a0A · ${num(loc, power.watts[i], 0)}\u00a0W`} />
       )}
+      <PowerBoxSection />
       <MoreHint items={[g.has(rpmId) && t("more.rpm"), flight && p.climbs.length > 0 && t("more.perMah", { unit: U.u("height") })]} />
       {g.has(rpmId) && (
         <div className="lv-more"><LineChart syncKey={e!.key} title={t(rpmId === "rpm_shaft" ? "energy.rpmShaft" : "energy.rpm")} series={rpm} height={130} yFormat={(x) => rpmId === "rpm_shaft" ? axisNum(loc, x) : `${axisNum(loc, x / 1000)}k`} extra={<div className="sub">{t(rpmId === "rpm_shaft" ? "energy.rpmShaftHint" : "energy.rpmHint")}</div>} /></div>

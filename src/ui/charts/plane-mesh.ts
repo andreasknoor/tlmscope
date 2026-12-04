@@ -94,6 +94,34 @@ export function planeMesh(): Mesh {
   ]);
 }
 
+/** Glass of the canopy and the dark metal of the nozzle (multiplied with the model colour). */
+const CANOPY: V = [0.32, 0.45, 0.62];
+const NOZZLE: V = [0.45, 0.45, 0.48];
+
+/**
+ * Sport jet: long fuselage with a pointed nose and side intakes, canopy, wing swept back about 35°,
+ * swept tailplane and fin, nozzle at the tail. Nose at x = 0.62, nozzle exit at x = JET_NOZZLE_X.
+ */
+export const JET_NOZZLE_X = -0.66;
+export function jetMesh(): Mesh {
+  return buildMesh([
+    box(0.05, 0.62, -0.045, 0.045, -0.04, 0.05, 1, 0.12),
+    box(-0.6, 0.05, -0.05, 0.05, -0.045, 0.05, 0.6, 1),
+    box(-0.08, 0.2, 0.045, 0.085, -0.04, 0.02, 0.8, 0.85),
+    box(-0.08, 0.2, -0.085, -0.045, -0.04, 0.02, 0.8, 0.85),
+    paint(box(0.16, 0.42, -0.032, 0.032, 0.045, 0.088, 0.55, 0.3), CANOPY),
+    plate([[0.12, 0], [-0.23, 0.5], [-0.31, 0.5], [-0.2, 0], [-0.31, -0.5], [-0.23, -0.5]], -0.012, 0.02),
+    plate([[-0.42, 0], [-0.55, 0.2], [-0.6, 0.2], [-0.56, 0], [-0.6, -0.2], [-0.55, -0.2]], 0.005, 0.012),
+    fin([[-0.36, 0.05], [-0.55, 0.24], [-0.61, 0.24], [-0.59, 0.05]], 0.012),
+    paint(box(JET_NOZZLE_X, -0.6, -0.032, 0.032, -0.03, 0.034), NOZZLE),
+  ]);
+}
+
+/** Exhaust glow: a cone one unit long from the origin backwards (−x), to be stretched with the thrust. */
+export function glowMesh(): Mesh {
+  return buildMesh([box(-1, 0, -0.026, 0.026, -0.026, 0.026, 0.2, 1)]);
+}
+
 const WHITE: V = [0.97, 0.97, 0.95];
 const BLACK: V = [0.1, 0.1, 0.12];
 const RED: V = [0.86, 0.22, 0.14];

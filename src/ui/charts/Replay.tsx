@@ -223,6 +223,10 @@ export function Replay({ a, syncKey, clatter = false }: { a: SessionAnalysis; sy
     ...(hasHeight ? [[t("replay.vario"), U.fmt("vspeed", climb, 1)] as [string, string]] : []),
     ...(tr ? [[t("replay.speed"), U.fmt("speed", tr.speed[i])] as [string, string]] : []),
     ...(g.has("motor_current") ? [[t("replay.motor"), val(g.get("motor_current", "max")[i] ?? 0, 0, "A")] as [string, string]] : []),
+    // Turbine models: speed, exhaust temperature and fuel left.
+    ...(g.has("turbine.rpm") ? [[t("engine.rpm"), val(g.get("turbine.rpm", "max")[i], 0, "/min")] as [string, string]] : []),
+    ...(g.has("turbine.egt") ? [[t("engine.egt"), U.fmt("temp", g.get("turbine.egt", "max")[i])] as [string, string]] : []),
+    ...(g.has("fuel.left") ? [[t("engine.fuel"), U.fmt("volume", g.filled("fuel.left", "last")[i])] as [string, string]] : []),
     ...(g.has("signal_dbm") ? [[t("replay.signal"), val(g.get("signal_dbm", "min")[i], 0, "dBm")] as [string, string]] : []),
     [t("height.phase"), ph ? t(`phase.${ph}`) : "–"],
   ];

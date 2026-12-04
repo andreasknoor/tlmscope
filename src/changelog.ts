@@ -20,6 +20,12 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.40", date: "2026-12-04", changes: [
+    ["new", "Turbine jets: speed, exhaust temperature, fuel left and PowerBox batteries in Motor & energy.", "highlight"],
+    ["new", "Turbine models fly as a jet in the 3D replay, the exhaust glowing with the throttle.", "highlight"],
+    ["new", "The demo adds a turbine jet on a dry lake in the Mojave desert, with a hot start and a fuel warning.", "highlight"],
+    ["fix", "Turbine flights with height or GPS get airtime and flight phases, and no battery warning."],
+  ] },
   { version: "2.39", date: "2026-12-03", changes: [
     ["fix", "Bad link packets are left out whole and no longer show fades, holds or receivers that are not there."],
   ] },

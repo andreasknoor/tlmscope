@@ -37,6 +37,8 @@ export function OverviewTab() {
   const altSeries = useMemo(() => [{ data: U.series("height", g.get("altitude")), color: "--s-alt", unit: U.u("height"), fill: 0.12 }], [g, U]);
   const thrSeries = useMemo(() => [{ data: g.get(g.has("throttle_output") ? "throttle_output" : "throttle_command"), color: "--s-motor", unit: "%", fill: 0.15 }], [g]);
 
+  // Turbine models: the turbine and the fuel instead of motor runs and lift.
+  const tb = a.turbine.available ? a.turbine.value : null;
   let summary: React.ReactNode;
   if (a.kind === "flight" && p) {
     const link = a.link.available ? a.link.value.overall : null;
@@ -47,8 +49,9 @@ export function OverviewTab() {
       <>
         {p.maxAltitudeM !== null ? rich("overview.flightAir", { minutes, height: U.fmt("height", p.maxAltitudeM) })
           : rich(p.basis === "motion" ? "overview.flightAirApprox" : "overview.flightAirNoHeight", { minutes })}{" "}
-        {rich("overview.flightMotor", { count: height ? p.climbs.length : runsOf(p), time: clock(p.motorSecs) })}{" "}
-        {!height ? null : p.lifts.length ? rich("overview.flightLift", { count: p.lifts.length, gain: U.fmt("height", p.liftGainM) }) : t("overview.flightNoLift")}{" "}
+        {tb ? rich(tb.fuel ? "overview.flightTurbineFuel" : "overview.flightTurbine", { time: clock(tb.runningSecs), pct: num(loc, tb.fuel?.landingPct ?? 0, 0) })
+          : rich("overview.flightMotor", { count: height ? p.climbs.length : runsOf(p), time: clock(p.motorSecs) })}{" "}
+        {!height || tb ? null : p.lifts.length ? rich("overview.flightLift", { count: p.lifts.length, gain: U.fmt("height", p.liftGainM) }) : t("overview.flightNoLift")}{" "}
         {link && rich("overview.flightLink", { link: word("link", link.level).toLowerCase() })}{" "}
         {used !== null && rich("overview.flightBattery", { pct: num(loc, used, 0) })}
       </>
@@ -102,8 +105,10 @@ export function OverviewTab() {
             <Tile label={t("overview.airtime")} value={airtime(p)} unit={"\u00a0min"} />
             <Tile label={t("overview.highest")} value={U.n("height", p.maxAltitudeM)} unit={`\u00a0${U.u("height")}`} more={<DetailLink a={a} k="highest" />} />
             <Tile label={t("overview.motorTime")} value={clock(p.motorSecs)} unit={"\u00a0min"} sub={t("overview.climbs", { n: p.climbs.length })} more={<DetailLink a={a} k="motor" />} />
-            <Tile label={t("overview.lift")} value={p.lifts.length ? `+${U.n("height", p.liftGainM)}` : "0"} unit={p.lifts.length ? `\u00a0${U.u("height")}` : ""}
-              sub={p.lifts.length ? `${p.lifts.length}× · ${clock(p.liftSecs)}\u00a0min` : t("overview.noThermals")} more={<DetailLink a={a} k="lift" />} />
+            {tb ? <Tile label={t("engine.leftAtLanding")} value={tb.fuel ? U.n("volume", tb.fuel.landingMl) : "–"} unit={tb.fuel ? `\u00a0${U.u("volume")}` : ""}
+              sub={tb.fuel ? t("engine.leftShare", { pct: num(loc, tb.fuel.landingPct, 0), start: U.fmt("volume", tb.fuel.startMl) }) : t("engine.noFuel")} />
+              : <Tile label={t("overview.lift")} value={p.lifts.length ? `+${U.n("height", p.liftGainM)}` : "0"} unit={p.lifts.length ? `\u00a0${U.u("height")}` : ""}
+              sub={p.lifts.length ? `${p.lifts.length}× · ${clock(p.liftSecs)}\u00a0min` : t("overview.noThermals")} more={<DetailLink a={a} k="lift" />} />}
           </div>
           <LineChart syncKey={e!.key} title={t("overview.height")} series={altSeries} phases={p.phases} height={210}
             extra={<PhaseLegend kinds={[...new Set(p.phases.map((x) => x.kind))]} />} yFormat={(x) => `${axisNum(loc, x)}\u00a0${U.u("height")}`}

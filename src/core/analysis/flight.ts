@@ -52,6 +52,11 @@ export const FLIGHT = {
   /** Motor on above this throttle (%) or this current (A). */
   motorThrottlePct: 5,
   motorCurrentA: 1,
+  /**
+   * A turbine runs from this speed (1/min) on. Below it the starter turns it: in the start and to cool it down
+   * after the stop (idle of model turbines is about 30 000–50 000).
+   */
+  turbineRunningRpm: 20_000,
   /** Motor pauses up to this long (s) belong to the same climb. */
   motorGapS: 5,
   /** Lift: climbing faster than this (m/s, 9 s average) … */
@@ -106,13 +111,19 @@ export interface FlightProfile {
   smoothedClimb: Series;
 }
 
-const motorChannels = ["throttle_output", "motor_current", "throttle_command"];
+const motorChannels = ["throttle_output", "motor_current", "throttle_command", "turbine.rpm"];
 
-/** Motor on/off per second, from whatever motor channels the session has. */
-function motorOn(g: Grid): boolean[] {
+/**
+ * Motor on/off per second, from whatever motor channels the session has. With `turbine`, a running turbine
+ * counts as the motor on, all the time it runs (idle included): a jet has no time with the engine off in the air.
+ * The classification leaves it out: turbine logs without height or GPS stay "powered on", as a turbine run on
+ * the ground cannot be told from a flight without them.
+ */
+function motorOn(g: Grid, turbine = false): boolean[] {
   const thr = g.get(g.has("throttle_output") ? "throttle_output" : "throttle_command");
   const amps = g.get("motor_current");
-  return Array.from({ length: g.n }, (_, i) => (thr[i] ?? 0) > FLIGHT.motorThrottlePct || (amps[i] ?? 0) > FLIGHT.motorCurrentA);
+  const rpm = turbine && g.has("turbine.rpm") ? g.get("turbine.rpm") : null;
+  return Array.from({ length: g.n }, (_, i) => (thr[i] ?? 0) > FLIGHT.motorThrottlePct || (amps[i] ?? 0) > FLIGHT.motorCurrentA || (rpm?.[i] ?? 0) >= FLIGHT.turbineRunningRpm);
 }
 
 const ROTATION = ["rotation_rate.roll", "rotation_rate.pitch", "rotation_rate.yaw"];
@@ -227,7 +238,7 @@ export function flightProfile(session: Session, g = new Grid(session)): Result<F
     const climb = alt ? g.get("climb_rate") : new Array<number | null>(n).fill(null);
     const amps = g.get("motor_current");
     const kind = classify(session, g);
-    const motor = motorOn(g);
+    const motor = motorOn(g, true);
 
     const smoothedClimb: Series = Array.from({ length: n }, (_, i) => {
       let s = 0, c = 0;

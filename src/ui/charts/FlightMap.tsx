@@ -11,7 +11,8 @@ import type { LineStyle, MarkerStyle, PathMode } from "../map-prefs";
 export { LINE_STYLES, MARKER_STYLES, PATH_MODES, type LineStyle, type MarkerStyle, type PathMode } from "../map-prefs";
 import { ADEBAR_LANDED } from "./sync";
 import { trailUpTo, type PathLine, type Rgba } from "./trail";
-import { NEST_TOP, planeMesh, storkMeshes, STORK_BEAK_HINGE, STORK_SHOULDER, type Mesh, type V } from "./plane-mesh";
+import type { AircraftShape } from "../aircraft-shape";
+import { glowMesh, JET_NOZZLE_X, jetMesh, NEST_TOP, planeMesh, storkMeshes, STORK_BEAK_HINGE, STORK_SHOULDER, type Mesh, type V } from "./plane-mesh";
 
 /** Free vector tiles without an API key (decision D3: MapLibre). */
 export const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
@@ -39,6 +40,10 @@ interface Props {
   /** Without a replay position the whole path is always drawn. */
   pathMode: PathMode;
   markerStyle: MarkerStyle;
+  /** Shape of the model for the marker style "plane": the jet for turbine models. */
+  shape?: AircraftShape;
+  /** Jet only: length of the exhaust glow per second, 0…1 (the turbine's throttle). */
+  glow?: number[];
   /** Draw the path projected onto the ground. */
   shadow: boolean;
   /** Seconds in which the stork flaps its wings (motor climbs); otherwise it glides. */
@@ -187,7 +192,7 @@ const toRgb = (c: string): [number, number, number] => {
 };
 
 /** Map with the flight path in 3D. Libraries load only in the browser. */
-export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pathMode, markerStyle, shadow: showShadow, flapping, air, spots = [], events = NO_EVENTS, onEvent, relief = false, chase = false, onChaseEnd, onGround, failedText, cooperative }: Props) {
+export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pathMode, markerStyle, shape = "plane", glow, shadow: showShadow, flapping, air, spots = [], events = NO_EVENTS, onEvent, relief = false, chase = false, onChaseEnd, onGround, failedText, cooperative }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
@@ -435,6 +440,7 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
 
   const attitude = useMemo(() => attitudeFromPath(track.east, track.north, height), [track, height]);
   const mesh = useMemo(() => planeMesh(), []);
+  const jet = useMemo(() => ({ body: jetMesh(), glow: glowMesh() }), []);
   const stork = useMemo(() => storkMeshes(), []);
 
   // Static layers: rebuilt when the path, its look or the thermals change, and for every new map.
@@ -535,7 +541,19 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
             // The dot faces the camera and is drawn on top of the path, so a flat view or the path never hides it.
             model.push(new layers.ScatterplotLayer({ id: "marker", data: [at], getPosition: (d: V) => d, getFillColor: [255, 255, 255], getLineColor: toRgb(cssVar("--ink")), stroked: true, lineWidthUnits: "pixels", getLineWidth: 3, getRadius: 9, radiusUnits: "pixels", billboard: true, parameters: { depthCompare: "always" } }));
           } else if (markerStyle === "plane") {
-            model.push(new meshLayers.SimpleMeshLayer({ id: "plane", data: [at], mesh, getPosition: (d: V) => d, getOrientation: orientation, sizeScale: size, getColor: planeColor(toRgb(cssVar("--ink"))), material }));
+            model.push(new meshLayers.SimpleMeshLayer({ id: shape === "jet" ? "jet" : "plane", data: [at], mesh: shape === "jet" ? jet.body : mesh, getPosition: (d: V) => d, getOrientation: orientation, sizeScale: size, getColor: planeColor(toRgb(cssVar("--ink"))), material }));
+            // The jet's exhaust glows behind the nozzle, longer with more throttle.
+            const thrust = shape === "jet" && glow?.length ? (glow[a] ?? 0) + ((glow[b] ?? 0) - (glow[a] ?? 0)) * k : 0;
+            if (thrust > 0.01) {
+              const r = rotation(...orientation);
+              const len = 0.1 + 0.55 * thrust;
+              const nozzle = apply(r, [JET_NOZZLE_X * size, 0, 0.002 * size]);
+              model.push(new meshLayers.SimpleMeshLayer({
+                id: "exhaust", data: [at], mesh: jet.glow, getPosition: (d: V) => d, sizeScale: size,
+                getTransformMatrix: mat4([[r[0][0] * len, r[0][1] * len, r[0][2] * len], r[1], r[2]], nozzle),
+                getColor: [255, 150, 50], opacity: 0.85, material: { ambient: 1, diffuse: 0, shininess: 0, specularColor: [0, 0, 0] as V },
+              }));
+            }
           } else {
             const pose = storkPose(t, air, st.launchAt, st.landAt, now);
             const inNest: V = [home[0], home[1], elev + (NEST_TOP + 0.03) * s];
@@ -611,7 +629,7 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
     };
     drawRef.current = draw;
     draw();
-  }, [ready, mapGen, track, height, attitude, mesh, stork, markerStyle, spots, air, pathMode, pathData, elev, relief, chase]);
+  }, [ready, mapGen, track, height, attitude, mesh, jet, shape, glow, stork, markerStyle, spots, air, pathMode, pathData, elev, relief, chase]);
 
   // Replay cursor: glide from the shown second to the new one over about the time between two updates.
   useEffect(() => {
