@@ -425,6 +425,14 @@
     "pathMode_trailRest": "Trail, rest faint"
   },
   "engine": {
+    "fuelCard": "Fuel",
+    "fuelWord": "{pct}\u00a0% left",
+    "fuelCardHint": "At landing, of what was in the tank at the start. Not rated: the reserve you need depends on the model and the turbine.",
+    "atStart": "At the start",
+    "perMinuteShort": "Per minute in the air",
+    "egtCardHint": "The hottest exhaust of the turbine. Not rated: safe values depend on the turbine.",
+    "noFlightBattery": "Turbine model: no flight battery",
+    "noFlightBatteryHint": "The fuel, the turbine battery and the pump are under Motor & energy. The PowerBox batteries that power the receiver are below.",
     "ran": "Turbine running",
     "maxRpm": "up to {rpm}\u00a0/min",
     "hottest": "Hottest exhaust",

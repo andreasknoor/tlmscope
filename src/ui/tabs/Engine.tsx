@@ -104,6 +104,9 @@ export function PowerBoxSection({ hint = true }: { hint?: boolean }) {
   const used = (k: number) => (g.has(`powerbox.consumed.${k}`) ? maxOf(g.get(`powerbox.consumed.${k}`, "max")) : null);
   const low = (k: number) => (g.has(`powerbox.voltage.${k}`) ? minOf(g.get(`powerbox.voltage.${k}`, "min")) : null);
   const u1 = used(1), u2 = used(2);
+  // The voltage chart starts a little below the lowest reading: from 0 V the two lines would be flat.
+  const lows = has.map(low).filter((x): x is number => x !== null);
+  const lowAll = lows.length ? Math.min(...lows) : null;
   const uneven = u1 !== null && u2 !== null && Math.max(u1, u2) >= POWERBOX_MIN_MAH && Math.max(u1, u2) / Math.max(1, Math.min(u1, u2)) >= POWERBOX_UNEVEN;
   const more = u1 !== null && u2 !== null && u2 > u1 ? 2 : 1;
 
@@ -118,7 +121,7 @@ export function PowerBoxSection({ hint = true }: { hint?: boolean }) {
       {uneven && <p className="note">{t("uneven", { more, less: more === 1 ? 2 : 1, pct: num(loc, (Math.max(u1!, u2!) / Math.min(u1!, u2!) - 1) * 100, 0) })}</p>}
       {hint && <MoreHint items={[volts.length > 0 && t("morePowerBox")]} />}
       {volts.length > 0 && (
-        <div className="lv-more"><LineChart syncKey={e!.key} title={t("powerBox")} series={volts} height={120} yFormat={(x) => `${axisNum(loc, x)}\u00a0V`}
+        <div className="lv-more"><LineChart syncKey={e!.key} title={t("powerBox")} series={volts} height={120} yMin={lowAll !== null ? Math.floor(lowAll * 2) / 2 - 0.5 : undefined} yFormat={(x) => `${axisNum(loc, x)}\u00a0V`}
           extra={<Legend items={volts.map((x): [string, string, boolean] => [cssVar(x.color), x.label, true])} />} /></div>
       )}
     </>

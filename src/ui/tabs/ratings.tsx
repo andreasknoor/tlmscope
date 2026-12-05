@@ -95,14 +95,39 @@ export function ConditionCard({ a, more }: { a: SessionAnalysis; more?: React.Re
 
 export function TempCard({ a }: { a: SessionAnalysis }) {
   const t = useTranslations("rating");
+  const te = useTranslations("engine");
   const word = useLevelWord();
   const U = useUnits();
   const x = v(a.temperatures);
+  const tb = v(a.turbine);
+  // The turbine's exhaust is shown, never rated: safe values depend on the turbine.
+  const egtRow: [string, string][] = tb?.maxEgt != null ? [[te("hottest"), `${U.fmt("temp", tb.maxEgt)}${tb.maxEgtInStart ? ` · ${te("inStart")}` : ""}`]] : [];
+  if (!x && egtRow.length) {
+    return <RatingCard name={t("temps")} level={4} neutral word={U.fmt("temp", tb!.maxEgt)} hint={te("egtCardHint")} rows={egtRow} />;
+  }
   return (
     <RatingCard name={t("temps")} level={x?.level ?? null} word={word("temp", x?.level ?? null)} hint={x ? t("tempsHint") : ""}
-      rows={x ? ([[t("escMax"), x.escMaxC], [t("becMax"), x.becMaxC], [t("battMax"), x.batteryMaxC]] as const)
+      rows={x ? [...([[t("escMax"), x.escMaxC], [t("becMax"), x.becMaxC], [t("battMax"), x.batteryMaxC]] as const)
         // Only the sensors the model has: a missing one is left out, not shown as "–".
-        .filter(([, c]) => c !== null).map(([label, c]): [string, string] => [label, U.fmt("temp", c)]) : null} />
+        .filter(([, c]) => c !== null).map(([label, c]): [string, string] => [label, U.fmt("temp", c)]), ...egtRow] : null} />
+  );
+}
+
+/** Turbine models: the fuel instead of the flight battery. Described, not rated. */
+export function FuelCard({ a }: { a: SessionAnalysis }) {
+  const t = useTranslations("engine");
+  const loc = useStore().settings.locale;
+  const U = useUnits();
+  const f = v(a.turbine)?.fuel ?? null;
+  if (!f) return <RatingCard name={t("fuelCard")} level={null} hint={t("noFuel")} />;
+  return (
+    <RatingCard name={t("fuelCard")} level={4} neutral word={t("fuelWord", { pct: num(loc, f.landingPct, 0) })} hint={t("fuelCardHint")}
+      rows={[
+        [t(a.kind === "flight" ? "leftAtLanding" : "leftAtEnd"), U.fmt("volume", f.landingMl)],
+        [t("atStart"), U.fmt("volume", f.startMl)],
+        ...(f.usedInAirMl !== null ? [[t("usedInAir"), U.fmt("volume", f.usedInAirMl)] as [string, string]] : []),
+        ...(f.perMinuteInAir !== null ? [[t("perMinuteShort"), U.fmt("flow", f.perMinuteInAir)] as [string, string]] : []),
+      ]} />
   );
 }
 

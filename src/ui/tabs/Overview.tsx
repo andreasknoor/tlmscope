@@ -10,7 +10,7 @@ import { LineChart, PHASE_COLOR } from "../charts/LineChart";
 import { jumpTo } from "../charts/sync";
 import { axisNum, clock, duration, num } from "../format";
 import { useStore, useUnits } from "../store";
-import { ConditionCard, DataCard, IssueAlerts, LinkCard, RxCard, SignalCard, StyleCard, TempCard, UsedCard } from "./ratings";
+import { ConditionCard, DataCard, FuelCard, IssueAlerts, LinkCard, RxCard, SignalCard, StyleCard, TempCard, UsedCard } from "./ratings";
 import { MinMaxCard } from "./MinMax";
 
 /** Colour of each phase; `glide` overrides the glide colour (the map draws glides in a stronger colour than the charts). */
@@ -121,7 +121,8 @@ export function OverviewTab() {
       <div className="sectionhead"><h2>{t("overview.health")}</h2><p>{t("overview.healthHint")}</p></div>
       <div className="grid g4">
         <LinkCard a={a} more={<DetailLink a={a} k="link" />} /><SignalCard a={a} more={<DetailLink a={a} k="signal" />} />
-        <UsedCard a={a} more={<DetailLink a={a} k="used" />} /><ConditionCard a={a} more={<DetailLink a={a} k="condition" />} />
+        {/* A turbine model has no flight battery: its fuel instead. */}
+        {tb ? <FuelCard a={a} /> : <><UsedCard a={a} more={<DetailLink a={a} k="used" />} /><ConditionCard a={a} more={<DetailLink a={a} k="condition" />} /></>}
         <TempCard a={a} /><RxCard a={a} more={<DetailLink a={a} k="rx" />} /><StyleCard a={a} /><DataCard a={a} more={<DetailLink a={a} k="data" />} />
       </div>
       <p className="fbnote"><FeedbackLink entry="rating">{t("feedback.rating")}</FeedbackLink></p>

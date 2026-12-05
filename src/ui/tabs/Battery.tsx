@@ -10,6 +10,7 @@ import { num, volts } from "../format";
 import { useBatteryName, useStore } from "../store";
 import { cellCount } from "@/core/analysis/battery";
 import { ConditionCard, IssueAlerts } from "./ratings";
+import { PowerBoxSection } from "./Engine";
 
 export function BatteryTab() {
   const t = useTranslations();
@@ -37,6 +38,20 @@ export function BatteryTab() {
   const allCells = cellSeries.flatMap((s) => s.data.filter((x): x is number => x !== null));
   const bal = a.cellBalance.available ? a.cellBalance.value : null;
   const frozen = a.issues.some((i) => i.kind === "frozen");
+
+  // Turbine models have no flight battery: say where their energy and their batteries are shown.
+  if (a.turbine.available && !b && !g.has("pack_voltage")) {
+    return (
+      <>
+        <IssueAlerts a={a} />
+        <div className="card">
+          <h3>{t("engine.noFlightBattery")}</h3>
+          <div className="hint">{t("engine.noFlightBatteryHint")}</div>
+        </div>
+        <PowerBoxSection />
+      </>
+    );
+  }
 
   return (
     <>

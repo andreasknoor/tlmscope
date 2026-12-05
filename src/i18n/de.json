@@ -425,6 +425,14 @@
     "pathMode_trailRest": "Spur, Rest blass"
   },
   "engine": {
+    "fuelCard": "Kraftstoff",
+    "fuelWord": "{pct}\u00a0% übrig",
+    "fuelCardHint": "Bei der Landung, gemessen an der Füllung beim Start. Ohne Bewertung: Welche Reserve nötig ist, hängt von Modell und Turbine ab.",
+    "atStart": "Beim Start",
+    "perMinuteShort": "Pro Minute in der Luft",
+    "egtCardHint": "Das heißeste Abgas der Turbine. Ohne Bewertung: Welche Werte sicher sind, hängt von der Turbine ab.",
+    "noFlightBattery": "Turbinenmodell: kein Flugakku",
+    "noFlightBatteryHint": "Kraftstoff, Turbinenakku und Pumpe stehen unter Motor & Energie. Die PowerBox-Akkus, die den Empfänger versorgen, stehen hier darunter.",
     "ran": "Turbine lief",
     "maxRpm": "bis {rpm}\u00a0/min",
     "hottest": "Heißestes Abgas",
