@@ -3,11 +3,13 @@
 import { useTranslations } from "next-intl";
 import { useState, type RefObject } from "react";
 import { useRich } from "../bits";
-import { isCapacity, useStore, type SettingsTab } from "../store";
+import { isCapacity, useStore, type Model, type SettingsTab } from "../store";
+import { ModelBadge, useModelName, useSetModelType } from "../Shell";
+import { MODEL_TYPES, type ModelType } from "../aircraft-icons";
 import { THEMES } from "../theme";
 import { UNIT_SYSTEMS } from "../units";
 
-const TABS: SettingsTab[] = ["display", "batteries", "logbook"];
+const TABS: SettingsTab[] = ["display", "batteries", "models", "logbook"];
 
 /**
  * "My settings": everything the user can set, kept in this browser only. Three tabs, each short enough
@@ -35,6 +37,7 @@ export function SettingsDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogE
   const summary: Record<SettingsTab, string> = {
     display: [t(`theme_${settings.theme}`), t(`unitsShort_${settings.units}`), settings.locale === "en" ? "English" : "Deutsch", settings.details ? t("detailsAll") : t("detailsSimple")].join(" · "),
     batteries: t("batteriesSummary", { caps: capacities.length + (settings.defaultCapacityMah ? 1 : 0), names: names.length }),
+    models: t("modelsSummary", { n: Object.keys(settings.modelTypes).length }),
     logbook: settings.logbook ? `${tl("on")} · ${settings.logbookAsk ? tl("ask") : tl("auto")}` : tl("off"),
   };
   // Arrow keys move between the tabs, as in any tab list.
@@ -113,11 +116,48 @@ export function SettingsDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogE
           </>
         )}
 
+        {tab === "models" && <ModelSettings />}
+
         {tab === "logbook" && <LogbookSettings />}
 
         <p className="note">{t("local")}</p>
       </div>
     </dialog>
+  );
+}
+
+/** The kind of aircraft per model: the loaded models and every model chosen before. */
+function ModelSettings() {
+  const t = useTranslations("settings");
+  const ta = useTranslations("app");
+  const { settings, models } = useStore();
+  const setType = useSetModelType();
+  const modelName = useModelName();
+  const named = models.filter((m) => m.key);
+  // Models chosen before but not loaded now: shown so the choice can be taken back.
+  const stored = Object.entries(settings.modelTypes).filter(([k]) => !named.some((m) => m.key === k))
+    .map(([key, type]): Model => ({ key, name: key, color: "var(--ink-3)", sessions: 0, type, fileType: null }));
+  const rows = [...named, ...stored];
+  return (
+    <>
+      <p className="hint">{t("modelsHint")}</p>
+      {rows.length > 0 ? (
+        <div className="scroll"><table className="tbl">
+          <thead><tr><th>{ta("model")}</th><th>{t("modelsKind")}</th></tr></thead>
+          <tbody>{rows.map((m) => (
+            <tr key={m.key}>
+              <td><span className="mcell"><ModelBadge model={m} />{modelName(m)}</span></td>
+              <td>
+                <select aria-label={`${t("modelsKind")}: ${modelName(m)}`} value={m.type !== m.fileType && m.type ? m.type : ""} onChange={(ev) => setType(m, (ev.target.value || null) as ModelType | null)}>
+                  <option value="">{m.fileType ? t("modelsAuto", { type: ta(`type.${m.fileType}`) }) : t("modelsAutoNone")}</option>
+                  {MODEL_TYPES.map((k) => <option key={k} value={k}>{ta(`type.${k}`)}</option>)}
+                </select>
+              </td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      ) : <p className="hint">{t("noModels")}</p>}
+    </>
   );
 }
 

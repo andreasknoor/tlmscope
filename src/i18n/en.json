@@ -1,5 +1,13 @@
 {
   "app": {
+    "typeChange": "Kind of aircraft: change",
+    "typeTitle": "Kind of aircraft",
+    "typeFor": "Sets the pictogram for every session of “{name}”.",
+    "typeFromFile": "From the log: {type}",
+    "typeNoFile": "The log does not say.",
+    "typeReset": "As in the log",
+    "typeOnlyLook": "Changes only the pictogram, not the analysis.",
+    "typeOwn": "{type} (set by you)",
     "type": { "plane": "Plane", "glider": "Glider", "jet": "Jet", "heli": "Helicopter", "multirotor": "Multirotor" },
     "types": { "plane": "Planes", "glider": "Gliders", "jet": "Jets", "heli": "Helicopters", "multirotor": "Multirotors", "unknown": "Kind not known" },
     "typePill": "{type} (model type at the transmitter)",
@@ -867,6 +875,13 @@
     "max": "Highest"
   },
   "settings": {
+    "tab_models": "Models",
+    "modelsSummary": "{n, plural, =0 {as in the transmitter} one {# set by you} other {# set by you}}",
+    "modelsHint": "The kind of aircraft comes from the model type set at the transmitter, a jet from its turbine data. Motor gliders are often set up as planes: choose the kind here or by clicking the pictogram in a session's title. It changes only the pictogram, not the analysis.",
+    "modelsKind": "Kind of aircraft",
+    "modelsAuto": "As in the log ({type})",
+    "modelsAutoNone": "As in the log (not known)",
+    "noModels": "No models loaded yet.",
     "tab_display": "Display",
     "tab_batteries": "Batteries",
     "tab_logbook": "Logbook",

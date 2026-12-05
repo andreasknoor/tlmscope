@@ -16,7 +16,7 @@ import { makeUnits, type UnitSystem, type Units } from "./units";
 
 export type View = "sessions" | "batteries" | "inventory";
 /** The tabs of the settings dialog. */
-export type SettingsTab = "display" | "batteries" | "logbook";
+export type SettingsTab = "display" | "batteries" | "models" | "logbook";
 export type Tab = "overview" | "height" | "path" | "energy" | "battery" | "link" | "aircraft" | "compare" | "raw";
 
 /** One aircraft model in the loaded files. */
@@ -26,8 +26,10 @@ export interface Model {
   name: string | null;
   /** CSS colour of the model's badge. */
   color: string;
-  /** Kind of aircraft (most common among its sessions), shown as the pictogram in the badge; null when the files do not say. */
+  /** Kind of aircraft shown as the pictogram in the badge: the user's choice, else `fileType`; null when neither says. */
   type: ModelType | null;
+  /** Kind of aircraft from the files (most common among its sessions); null when they do not say. */
+  fileType: ModelType | null;
   /** Number of sessions of this model. */
   sessions: number;
 }
@@ -66,6 +68,8 @@ export interface Settings {
   logbookAsk: boolean;
   /** True once the hint that points to the logbook was used; it then stays away. */
   logbookHintSeen: boolean;
+  /** The user's own kind of aircraft per model, keyed by `modelKey()`: changes only the pictogram, never the analysis. */
+  modelTypes: Record<string, ModelType>;
   /** The two values last shown on the Compare tab, by channel id; used again where a session has them. */
   compare: { a: string; b: string | null } | null;
 }

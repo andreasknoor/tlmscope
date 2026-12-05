@@ -6,7 +6,7 @@ import { Alert, FeedbackLink, LEVEL_COLOR, useAirtime, useLevelWord } from "../b
 import { DetailBack } from "../DetailLink";
 import { Icon } from "../icons";
 import { dayLabel, duration, timeLabel } from "../format";
-import { KIND_COLOR, ModelBadge, ModelSelect, useModelName } from "../Shell";
+import { KIND_COLOR, ModelBadge, ModelSelect, ModelTypeButton, useModelName } from "../Shell";
 import { useBatteryName, useStore, type Tab } from "../store";
 import { tabMarks } from "../tab-status";
 import { AircraftTab } from "../tabs/Aircraft";
@@ -67,7 +67,7 @@ export function SessionView() {
             <span className="kdot" style={{ background: KIND_COLOR[e.a.kind] }} />
             {t(`kind.${e.a.kind}`)}{nth > 0 && ownFlights.length > 1 ? ` · ${t("app.nthOfModel", { n: nth, total: ownFlights.length })}` : ""}
           </div>
-          <h1><ModelBadge model={e.model} large />{modelName(e.model)}</h1>
+          <h1><ModelTypeButton model={e.model} />{modelName(e.model)}</h1>
           {e.startMs !== null && <div className="when">{dayLabel(loc, e.startMs)}, {timeLabel(loc, e.startMs)}</div>}
           <div className="sub">
             <span className="pill">
@@ -75,6 +75,8 @@ export function SessionView() {
             </span>
             {/* Helicopters are measured by rotor time: say where the kind comes from. */}
             {e.model.type === "heli" && s.aircraft === "heli" && <span className="pill typepill"><ModelBadge model={e.model} />{t("app.typePill", { type: t("app.type.heli") })}</span>}
+            {/* A kind chosen by the user is always named, so it never surprises later. */}
+            {e.model.type && e.model.type !== e.model.fileType && <span className="pill typepill"><ModelBadge model={e.model} />{t("app.typeOwn", { type: t(`app.type.${e.model.type}`) })}</span>}
             {e.batteryLetter ? <span className="pill">{batteryName(e)} · {t("app.cycles", { n: s.battery?.chargeCycles ?? "?" })}</span>
               // A turbine model has no flight battery to identify.
               : e.a.kind !== "transmitter-only" && e.a.kind !== "simulator" && !s.channels.has("turbine.rpm") ? <span className="pill">{t("app.batteryNotIdentified")}</span> : null}

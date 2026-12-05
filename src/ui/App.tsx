@@ -20,11 +20,11 @@ import { HOME_META } from "@/seo/site";
 import { MAP_DEFAULTS, readMapPrefs } from "./map-prefs";
 import { requestJump } from "./charts/sync";
 import { decide, EMPTY_LOGBOOK, mergeLogbook, parseLogbook, pendingModels, readLogbook, record, setFileOn, writeLogbook, type MyLogbook } from "./my-logbook";
-import { modelType, sessionType } from "./aircraft-icons";
+import { MODEL_TYPES, modelType, sessionType, type ModelType } from "./aircraft-icons";
 import { isCapacity, MAX_BATTERY_NAME, StoreContext, type Detail, type Entry, type Model, type Settings, type SettingsTab, type Store, type Tab, type View } from "./store";
 
 const MESSAGES = { en, de };
-const DEFAULTS: Settings = { details: false, detailsTried: false, locale: "en", filter: "flights", theme: "system", units: "metric", capacities: {}, defaultCapacityMah: null, batteryNames: {}, map: MAP_DEFAULTS, logbook: false, logbookAsk: true, logbookHintSeen: false, compare: null };
+const DEFAULTS: Settings = { details: false, detailsTried: false, locale: "en", filter: "flights", theme: "system", units: "metric", capacities: {}, defaultCapacityMah: null, batteryNames: {}, map: MAP_DEFAULTS, logbook: false, logbookAsk: true, logbookHintSeen: false, compare: null, modelTypes: {} };
 const SETTINGS_KEY = "tlmscope.settings";
 export const DEMO_FILE = "demo-flight.TLM";
 /** Larger files are refused: real logs are a few MB, and parsing needs several times the file size in memory. */
@@ -64,9 +64,13 @@ function readSettings(initial: Locale): Settings {
     const logbook = saved.logbook === true;
     const logbookAsk = saved.logbookAsk !== false;
     const logbookHintSeen = saved.logbookHintSeen === true;
+    const modelTypes: Record<string, ModelType> = {};
+    if (saved.modelTypes && typeof saved.modelTypes === "object") {
+      for (const [k, v] of Object.entries(saved.modelTypes as Record<string, unknown>)) if (k && MODEL_TYPES.includes(v as ModelType)) modelTypes[k] = v as ModelType;
+    }
     const c = saved.compare as Record<string, unknown> | null | undefined;
     const compare = c && typeof c === "object" && typeof c.a === "string" ? { a: c.a, b: typeof c.b === "string" ? c.b : null } : null;
-    return { details, detailsTried, locale, filter, theme, units, capacities, defaultCapacityMah, batteryNames, map: readMapPrefs(saved.map), logbook, logbookAsk, logbookHintSeen, compare };
+    return { details, detailsTried, locale, filter, theme, units, capacities, defaultCapacityMah, batteryNames, map: readMapPrefs(saved.map), logbook, logbookAsk, logbookHintSeen, compare, modelTypes };
   } catch {
     return base;
   }
@@ -149,6 +153,7 @@ export function App({ initialLocale = "en" }: { initialLocale?: Locale }) {
     [analysed, capacities, defaultCapacityMah],
   );
 
+  const modelTypes = settings.modelTypes;
   const { entries, models } = useMemo<{ entries: Entry[]; models: Model[] }>(() => {
     if (!analysis) return { entries: [], models: [] };
     const out: Entry[] = [];
@@ -175,15 +180,18 @@ export function App({ initialLocale = "en" }: { initialLocale?: Locale }) {
       let m = byKey.get(key);
       if (!m) {
         const color = key ? `var(${MODEL_COLORS[[...byKey.keys()].filter(Boolean).length % MODEL_COLORS.length]})` : "var(--ink-3)";
-        m = { key, name: name?.trim() || null, color, sessions: 0, type: null };
+        m = { key, name: name?.trim() || null, color, sessions: 0, type: null, fileType: null };
         byKey.set(key, m);
       }
       m.sessions++;
       e.model = m;
     }
-    for (const m of byKey.values()) m.type = modelType(out.filter((e) => e.model === m).map((e) => sessionType(e.a.session)));
+    for (const m of byKey.values()) {
+      m.fileType = modelType(out.filter((e) => e.model === m).map((e) => sessionType(e.a.session)));
+      m.type = (m.key && modelTypes[m.key]) || m.fileType;
+    }
     return { entries: out, models: [...byKey.values()] };
-  }, [analysis, files]);
+  }, [analysis, files, modelTypes]);
 
   // A filter for a model that is no longer loaded shows all models.
   const modelFilter = modelChoice !== null && models.some((m) => m.key === modelChoice) ? modelChoice : null;

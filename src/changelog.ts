@@ -20,6 +20,10 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.46", date: "2026-12-05", changes: [
+    ["new", "Choose a model's kind of aircraft yourself, e.g. a motor glider set up as a plane.", "highlight"],
+    ["new", "Click the pictogram in the title, or use the new Models tab in the settings."],
+  ] },
   { version: "2.45", date: "2026-12-05", changes: [
     ["new", "Every model shows its kind of aircraft as a pictogram: plane, glider, jet, helicopter or multirotor.", "highlight"],
     ["new", "The model picker shows the pictograms and the number of sessions, grouped by kind of aircraft."],

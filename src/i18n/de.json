@@ -1,5 +1,13 @@
 {
   "app": {
+    "typeChange": "Art des Modells ändern",
+    "typeTitle": "Art des Modells",
+    "typeFor": "Gilt für das Symbol aller Sitzungen von „{name}“.",
+    "typeFromFile": "Laut Log: {type}",
+    "typeNoFile": "Das Log sagt es nicht.",
+    "typeReset": "Wie im Log",
+    "typeOnlyLook": "Ändert nur das Symbol, nicht die Auswertung.",
+    "typeOwn": "{type} (von dir gewählt)",
     "type": { "plane": "Flugzeug", "glider": "Segler", "jet": "Jet", "heli": "Hubschrauber", "multirotor": "Multikopter" },
     "types": { "plane": "Flugzeuge", "glider": "Segler", "jet": "Jets", "heli": "Hubschrauber", "multirotor": "Multikopter", "unknown": "Art unbekannt" },
     "typePill": "{type} (Modelltyp im Sender)",
@@ -867,6 +875,13 @@
     "max": "Höchster"
   },
   "settings": {
+    "tab_models": "Modelle",
+    "modelsSummary": "{n, plural, =0 {wie im Sender} one {# selbst gewählt} other {# selbst gewählt}}",
+    "modelsHint": "Die Art des Modells kommt aus dem Modelltyp im Sender, ein Jet aus seinen Turbinendaten. Motorsegler sind oft als Flugzeug angelegt: Wähle die Art hier oder mit einem Klick auf das Symbol im Titel einer Sitzung. Das ändert nur das Symbol, nicht die Auswertung.",
+    "modelsKind": "Art des Modells",
+    "modelsAuto": "Wie im Log ({type})",
+    "modelsAutoNone": "Wie im Log (unbekannt)",
+    "noModels": "Noch keine Modelle geladen.",
     "tab_display": "Anzeige",
     "tab_batteries": "Akkus",
     "tab_logbook": "Logbuch",

@@ -40,6 +40,64 @@ export function ModelBadge({ model, large = false }: { model: Model; large?: boo
   return <span className={`ticon${large ? " lg" : ""}`} style={{ background: model.color }} title={t(model.type)} aria-hidden="true"><TypeGlyph type={model.type} /></span>;
 }
 
+/** Sets the user's kind of aircraft for a model; null (or the files' own kind) goes back to the files. */
+export function useSetModelType() {
+  const { settings, setSettings } = useStore();
+  return (m: Model, type: ModelType | null) => {
+    if (!m.key) return;
+    const next = { ...settings.modelTypes };
+    if (type === null || type === m.fileType) delete next[m.key];
+    else next[m.key] = type;
+    setSettings({ modelTypes: next });
+  };
+}
+
+/**
+ * The large badge of the session title as a button: it opens a small panel to choose the kind of aircraft of the model
+ * (only the pictogram changes, never the analysis). Models without a name keep a plain badge.
+ */
+export function ModelTypeButton({ model }: { model: Model }) {
+  const t = useTranslations("app");
+  const setType = useSetModelType();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (ev: PointerEvent) => { if (!box.current?.contains(ev.target as Node)) setOpen(false); };
+    const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") { setOpen(false); box.current?.querySelector<HTMLElement>(".tbtn")?.focus(); } };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  if (!model.key) return <ModelBadge model={model} large />;
+  const own = model.type !== model.fileType;
+  return (
+    <span className="tpick" ref={box}>
+      <button type="button" className="tbtn" aria-haspopup="dialog" aria-expanded={open} title={t("typeChange")} aria-label={t("typeChange")} onClick={() => setOpen(!open)}>
+        <ModelBadge model={model} large />
+      </button>
+      {open && (
+        <div className="tpop" role="dialog" aria-label={t("typeTitle")}>
+          <b>{t("typeTitle")}</b>
+          <div className="hint">{t("typeFor", { name: model.name ?? "" })}</div>
+          <div className="topts">
+            {MODEL_TYPES.map((k) => (
+              <button key={k} type="button" className="topt" aria-pressed={model.type === k} style={{ ["--c" as string]: model.color }} onClick={() => setType(model, k)}>
+                <span className="ticon"><TypeGlyph type={k} /></span>{t(`type.${k}`)}
+              </button>
+            ))}
+          </div>
+          <div className="tsrc">
+            <span className="hint">{model.fileType ? t("typeFromFile", { type: t(`type.${model.fileType}`) }) : t("typeNoFile")}</span>
+            <button type="button" className="linkbtn" disabled={!own} onClick={() => setType(model, null)}>{t("typeReset")}</button>
+          </div>
+          <div className="hint">{t("typeOnlyLook")}</div>
+        </div>
+      )}
+    </span>
+  );
+}
+
 /** Model name, or "Unknown model" for sessions without one. */
 export function useModelName() {
   const t = useTranslations();

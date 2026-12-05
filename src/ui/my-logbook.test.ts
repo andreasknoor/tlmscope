@@ -11,8 +11,8 @@ import type { Entry, Model } from "./store";
 const log = parseLog(new Uint8Array(readFileSync("public/demo/demo-flight.TLM")), "mine.TLM");
 const a = analyseLogs([log]).sessions[0];
 const p = a.profile.available ? a.profile.value : null;
-const GLIDER: Model = { key: "glider", name: "Glider", color: "", sessions: 1, type: null };
-const OTHER: Model = { key: "other", name: "Other", color: "", sessions: 1, type: null };
+const GLIDER: Model = { key: "glider", name: "Glider", color: "", sessions: 1, type: null, fileType: null };
+const OTHER: Model = { key: "other", name: "Other", color: "", sessions: 1, type: null, fileType: null };
 const at = (d: number) => Date.UTC(2026, 5, d, 12);
 const entry = (over: Partial<Entry> = {}): Entry => ({ key: "0-0", fileIndex: 0, file: log, a, startMs: at(1), batteryLetter: null, model: GLIDER, ...over });
 const sim = (startMs: number, activeS: number | null): Entry =>
