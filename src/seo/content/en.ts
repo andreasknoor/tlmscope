@@ -498,8 +498,8 @@ export const en: Content = {
           { t: "p", text: "To see how the model and both sticks move together in slow motion, [StickScope](https://stickscope.andreasknoor.com) is one example: an independent trainer from the same author for 3D figures such as knife edge and hover. Its values are rules of thumb and no replacement for a simulator or an instructor." },
         ] },
         { q: "Is there an alternative to TLM Viewer?", a: [
-          { t: "p", text: "Yes. The main options:" },
-          { t: "ul", items: ["**TLM Viewer:** a long-standing, open-source Windows program with export to CSV and KML.", "**TLMscope:** free, runs in the browser on any device, explains each flight in plain words and exports the session list as CSV.", "**Log Explorer:** a paid desktop program that also reads other radio systems.", "**DataExplorer:** a free, open-source desktop program for chargers, loggers and many telemetry systems; Spektrum logs only as CSV made from TLM files."] },
+          { t: "p", text: "Yes. TLM Viewer is a long-standing, open-source Windows program with export to CSV and KML. Other options:" },
+          { t: "ul", items: ["**TLMscope:** free, runs in the browser on any device, explains each flight in plain words and exports the session list as CSV.", "**Log Explorer:** a paid desktop program that also reads other radio systems.", "**DataExplorer:** a free, open-source desktop program for chargers, loggers and many telemetry systems; Spektrum logs only as CSV made from TLM files."] },
           { t: "p", text: "See [Spektrum TLM viewers compared](page:compare)." },
         ] },
       ],

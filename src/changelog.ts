@@ -20,6 +20,9 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.47", date: "2026-12-05", changes: [
+    ["fix", "The FAQ no longer lists TLM Viewer as an alternative to itself."],
+  ] },
   { version: "2.46", date: "2026-12-05", changes: [
     ["new", "Choose a model's kind of aircraft yourself, e.g. a motor glider set up as a plane.", "highlight"],
     ["new", "Click the pictogram in the title, or use the new Models tab in the settings."],

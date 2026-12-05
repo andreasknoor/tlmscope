@@ -498,8 +498,8 @@ export const de: Content = {
           { t: "p", text: "Wie sich Modell und beide Knüppel gemeinsam in Zeitlupe bewegen, zeigt als ein Beispiel [StickScope](https://stickscope.andreasknoor.com): ein unabhängiger Trainer vom selben Autor für 3D-Figuren wie Messerflug und Hover. Die Werte sind Richtwerte und ersetzen weder Simulator noch Fluglehrer." },
         ] },
         { q: "Gibt es eine Alternative zu TLM Viewer?", a: [
-          { t: "p", text: "Ja. Die wichtigsten Möglichkeiten:" },
-          { t: "ul", items: ["**TLM Viewer:** ein bewährtes, quelloffenes Windows-Programm mit Export nach CSV und KML.", "**TLMscope:** kostenlos, läuft im Browser auf jedem Gerät, erklärt jeden Flug in einfachen Worten und exportiert die Sitzungsliste als CSV.", "**Log Explorer:** ein kostenpflichtiges Desktop-Programm, das auch andere Fernsteuersysteme liest.", "**DataExplorer:** ein kostenloses, quelloffenes Desktop-Programm für Ladegeräte, Logger und viele Telemetriesysteme; Spektrum-Logs nur als CSV, die aus TLM-Dateien erzeugt wurde."] },
+          { t: "p", text: "Ja. TLM Viewer ist ein bewährtes, quelloffenes Windows-Programm mit Export nach CSV und KML. Andere Möglichkeiten:" },
+          { t: "ul", items: ["**TLMscope:** kostenlos, läuft im Browser auf jedem Gerät, erklärt jeden Flug in einfachen Worten und exportiert die Sitzungsliste als CSV.", "**Log Explorer:** ein kostenpflichtiges Desktop-Programm, das auch andere Fernsteuersysteme liest.", "**DataExplorer:** ein kostenloses, quelloffenes Desktop-Programm für Ladegeräte, Logger und viele Telemetriesysteme; Spektrum-Logs nur als CSV, die aus TLM-Dateien erzeugt wurde."] },
           { t: "p", text: "Siehe [Spektrum-TLM-Viewer im Vergleich](page:compare)." },
         ] },
       ],
