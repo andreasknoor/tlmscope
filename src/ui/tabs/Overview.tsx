@@ -12,6 +12,8 @@ import { axisNum, clock, duration, num } from "../format";
 import { useStore, useUnits } from "../store";
 import { ConditionCard, DataCard, FuelCard, IssueAlerts, LinkCard, RxCard, SignalCard, StyleCard, TempCard, UsedCard } from "./ratings";
 import { MinMaxCard } from "./MinMax";
+import { RotorChart, RotorTiles, SAG_PCT } from "./Rotor";
+import { ROTOR } from "@/core/analysis";
 
 /** Colour of each phase; `glide` overrides the glide colour (the map draws glides in a stronger colour than the charts). */
 export function PhaseLegend({ kinds, glide }: { kinds: string[]; glide?: string }) {
@@ -39,8 +41,24 @@ export function OverviewTab() {
 
   // Turbine models: the turbine and the fuel instead of motor runs and lift.
   const tb = a.turbine.available ? a.turbine.value : null;
+  // Helicopters fly by rotor time: no motor climbs, lift or glide.
+  const heli = a.kind === "flight" && p?.basis === "rotor" ? p : null;
+  const rot = a.rotor.available ? a.rotor.value : null;
   let summary: React.ReactNode;
-  if (a.kind === "flight" && p) {
+  if (heli) {
+    const link = a.link.available ? a.link.value.overall : null;
+    const used = a.batteryUse.available ? a.batteryUse.value.usedPct : null;
+    const minutes = num(loc, heli.airtimeS / 60, 1);
+    summary = (
+      <>
+        {heli.maxAltitudeM !== null ? rich("heli.summaryHeight", { minutes, height: U.fmt("height", heli.maxAltitudeM) }) : rich("heli.summary", { minutes })}{" "}
+        {rot?.shaft && rot.headspeed !== null && <>{rich("heli.summaryHeadspeed", { rpm: num(loc, Math.round(rot.headspeed / 10) * 10, 0) })}{" "}{rich("heli.summarySags", { count: rot.dips.length, pct: SAG_PCT })}{" "}</>}
+        {tb && rich(tb.fuel ? "overview.flightTurbineFuel" : "overview.flightTurbine", { time: clock(tb.runningSecs), pct: num(loc, tb.fuel?.landingPct ?? 0, 0) })}{" "}
+        {link && rich("overview.flightLink", { link: word("link", link.level).toLowerCase() })}{" "}
+        {used !== null && rich("overview.flightBattery", { pct: num(loc, used, 0) })}
+      </>
+    );
+  } else if (a.kind === "flight" && p) {
     const link = a.link.available ? a.link.value.overall : null;
     const used = a.batteryUse.available ? a.batteryUse.value.usedPct : null;
     const height = p.basis === "height";
@@ -77,9 +95,19 @@ export function OverviewTab() {
   return (
     <>
       <p className="summary">{summary}</p>
-      {a.kind === "flight" && p && p.basis !== "height" && <p className="note">{t(p.heightSource === "gps" ? "overview.gpsHeight" : "overview.noHeight")}</p>}
+      {heli && <p className="note">{rich("heli.note", { s: ROTOR.pauseS })}</p>}
+      {a.kind === "flight" && p && p.basis !== "height" && p.basis !== "rotor" && <p className="note">{t(p.heightSource === "gps" ? "overview.gpsHeight" : "overview.noHeight")}</p>}
       <IssueAlerts a={a} />
-      {a.kind === "flight" && p && p.basis !== "height" ? (
+      {heli ? (
+        <>
+          <RotorTiles a={a} airtime={airtime(heli)} />
+          <RotorChart a={a} syncKey={e!.key} />
+          {heli.heightSource !== null && (
+            <LineChart syncKey={e!.key} title={t(heli.heightSource === "gps" ? "overview.heightGps" : "overview.height")} series={altSeries} height={150}
+              yFormat={(x) => `${axisNum(loc, x)}\u00a0${U.u("height")}`} rest={`max ${U.fmt("height", heli.maxAltitudeM, 1)}`} />
+          )}
+        </>
+      ) : a.kind === "flight" && p && p.basis !== "height" ? (
         <>
           <div className="grid g4">
             <Tile label={t("overview.airtime")} value={airtime(p)} unit={"\u00a0min"} />

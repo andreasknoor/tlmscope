@@ -12,7 +12,7 @@ export { LINE_STYLES, MARKER_STYLES, PATH_MODES, type LineStyle, type MarkerStyl
 import { ADEBAR_LANDED } from "./sync";
 import { trailUpTo, type PathLine, type Rgba } from "./trail";
 import type { AircraftShape } from "../aircraft-shape";
-import { glowMesh, JET_NOZZLE_X, jetMesh, NEST_TOP, planeMesh, storkMeshes, STORK_BEAK_HINGE, STORK_SHOULDER, type Mesh, type V } from "./plane-mesh";
+import { glowMesh, HELI_MAST, HELI_TAIL_ROTOR, heliMesh, heliRotorMeshes, JET_NOZZLE_X, jetMesh, NEST_TOP, planeMesh, storkMeshes, STORK_BEAK_HINGE, STORK_SHOULDER, type Mesh, type V } from "./plane-mesh";
 
 /** Free vector tiles without an API key (decision D3: MapLibre). */
 export const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
@@ -40,10 +40,12 @@ interface Props {
   /** Without a replay position the whole path is always drawn. */
   pathMode: PathMode;
   markerStyle: MarkerStyle;
-  /** Shape of the model for the marker style "plane": the jet for turbine models. */
+  /** Shape of the model for the marker style "plane": the jet for turbine models, the helicopter for helicopters. */
   shape?: AircraftShape;
   /** Jet only: length of the exhaust glow per second, 0…1 (the turbine's throttle). */
   glow?: number[];
+  /** Helicopter only: how fast the rotors turn per second, 0…1 (the rotor speed against the headspeed). */
+  spin?: number[];
   /** Draw the path projected onto the ground. */
   shadow: boolean;
   /** Seconds in which the stork flaps its wings (motor climbs); otherwise it glides. */
@@ -122,6 +124,8 @@ const PLANE_MIN_M = 1.5;
 const FLAP_HZ = 1.8;
 const FLAP_AMP = 30;
 const GLIDE_DIHEDRAL = 5;
+/** Turns per second of the replay's main rotor at full headspeed: slow enough to see, the real rotor turns 30–50 times as fast. */
+const ROTOR_REV_S = 1.6;
 /** How fast the stork switches between flapping and gliding (share per second). */
 const FLAP_BLEND_RATE = 2.5;
 /** A cursor jump of more than this many seconds moves the model at once instead of gliding there. */
@@ -192,7 +196,7 @@ const toRgb = (c: string): [number, number, number] => {
 };
 
 /** Map with the flight path in 3D. Libraries load only in the browser. */
-export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pathMode, markerStyle, shape = "plane", glow, shadow: showShadow, flapping, air, spots = [], events = NO_EVENTS, onEvent, relief = false, chase = false, onChaseEnd, onGround, failedText, cooperative }: Props) {
+export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pathMode, markerStyle, shape = "plane", glow, spin, shadow: showShadow, flapping, air, spots = [], events = NO_EVENTS, onEvent, relief = false, chase = false, onChaseEnd, onGround, failedText, cooperative }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
@@ -213,12 +217,12 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
   /** The trail up to a whole second, kept while the replay stays within that second. */
   const trailRef = useRef<{ lines: PathLine[] | null; sec: number; data: PathLine[] }>({ lines: null, sec: -1, data: [] });
   /** Shown position (fractional second), its glide towards the cursor, and the stork's wing beat. */
-  const anim = useRef({ shown: null as number | null, from: 0, to: 0, start: 0, dur: 0, lastChange: 0, blend: 0, phase: 0, prevT: 0, frame: 0, fold: 0, launchAt: 0, landAt: 0, prevShown: null as number | null });
+  const anim = useRef({ shown: null as number | null, from: 0, to: 0, start: 0, dur: 0, lastChange: 0, blend: 0, phase: 0, rotor: 0, prevT: 0, frame: 0, fold: 0, launchAt: 0, landAt: 0, prevShown: null as number | null });
   const drawRef = useRef<() => void>(() => {});
   const tickRef = useRef<(time: number) => void>(() => {});
   // The animation loop reads the latest props through refs, so it keeps running across renders.
-  const live = useRef({ markerStyle, flapping, air });
-  useEffect(() => { live.current = { markerStyle, flapping, air }; }, [markerStyle, flapping, air]);
+  const live = useRef({ markerStyle, flapping, air, shape, spin });
+  useEffect(() => { live.current = { markerStyle, flapping, air, shape, spin }; }, [markerStyle, flapping, air, shape, spin]);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   /** Counts the maps created, so the relief is set up again on a new map. */
@@ -438,9 +442,10 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
     return { lines: kept, rest, shadow: [{ path: shadow }] };
   }, [track, height, colorAt, elev]);
 
-  const attitude = useMemo(() => attitudeFromPath(track.east, track.north, height), [track, height]);
+  const attitude = useMemo(() => attitudeFromPath(track.east, track.north, height, shape === "heli"), [track, height, shape]);
   const mesh = useMemo(() => planeMesh(), []);
   const jet = useMemo(() => ({ body: jetMesh(), glow: glowMesh() }), []);
+  const heli = useMemo(() => ({ body: heliMesh(), ...heliRotorMeshes() }), []);
   const stork = useMemo(() => storkMeshes(), []);
 
   // Static layers: rebuilt when the path, its look or the thermals change, and for every new map.
@@ -540,6 +545,21 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
           if (markerStyle === "dot") {
             // The dot faces the camera and is drawn on top of the path, so a flat view or the path never hides it.
             model.push(new layers.ScatterplotLayer({ id: "marker", data: [at], getPosition: (d: V) => d, getFillColor: [255, 255, 255], getLineColor: toRgb(cssVar("--ink")), stroked: true, lineWidthUnits: "pixels", getLineWidth: 3, getRadius: 9, radiusUnits: "pixels", billboard: true, parameters: { depthCompare: "always" } }));
+          } else if (markerStyle === "plane" && shape === "heli") {
+            // The helicopter: body along the path, the main rotor turning about the mast, the tail rotor about its hub.
+            const r = rotation(...orientation);
+            const sp = spin?.length ? (spin[a] ?? 0) + ((spin[b] ?? 0) - (spin[a] ?? 0)) * k : 0;
+            const off = (v: V): V => apply(r, [v[0] * size, v[1] * size, v[2] * size]);
+            const part = (id: string, m: Mesh, matrix: number[], opacity = 1) => new meshLayers.SimpleMeshLayer({
+              id, data: [at], mesh: m, getPosition: (d: V) => d, getTransformMatrix: matrix, sizeScale: size, getColor: planeColor(toRgb(cssVar("--ink"))), material, opacity,
+            });
+            model.push(
+              part("heli", heli.body, mat4(r, [0, 0, 0])),
+              part("heli-rotor", heli.main, mat4(timesRotZ(r, st.rotor), off(HELI_MAST))),
+              part("heli-tail-rotor", heli.tail, mat4(timesRotY(r, st.rotor * 2.7), off(HELI_TAIL_ROTOR))),
+            );
+            // A faint disc for the spinning rotor.
+            if (sp > 0.3) model.push(part("heli-disc", heli.disc, mat4(r, off(HELI_MAST)), 0.18 * sp));
           } else if (markerStyle === "plane") {
             model.push(new meshLayers.SimpleMeshLayer({ id: shape === "jet" ? "jet" : "plane", data: [at], mesh: shape === "jet" ? jet.body : mesh, getPosition: (d: V) => d, getOrientation: orientation, sizeScale: size, getColor: planeColor(toRgb(cssVar("--ink"))), material }));
             // The jet's exhaust glows behind the nozzle, longer with more throttle.
@@ -629,7 +649,7 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
     };
     drawRef.current = draw;
     draw();
-  }, [ready, mapGen, track, height, attitude, mesh, jet, shape, glow, stork, markerStyle, spots, air, pathMode, pathData, elev, relief, chase]);
+  }, [ready, mapGen, track, height, attitude, mesh, jet, heli, shape, glow, spin, stork, markerStyle, spots, air, pathMode, pathData, elev, relief, chase]);
 
   // Replay cursor: glide from the shown second to the new one over about the time between two updates.
   useEffect(() => {
@@ -651,8 +671,11 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
         st.shown = st.from + (st.to - st.from) * k;
         if (k >= 1) st.dur = 0;
       }
-      const { markerStyle: style, flapping: flaps, air: airNow } = live.current;
+      const { markerStyle: style, flapping: flaps, air: airNow, shape: shapeNow, spin: spinNow } = live.current;
       const stork = style === "stork";
+      // The helicopter's rotors turn while the rotor runs at the shown second (a visible speed, not the real one).
+      const rotorSpin = style === "plane" && shapeNow === "heli" && st.shown !== null ? spinNow?.[Math.round(st.shown)] ?? 0 : 0;
+      st.rotor = (st.rotor + dt * 360 * ROTOR_REV_S * rotorSpin) % 360;
       if (stork) {
         // Landing: the replay moved smoothly past the last airborne second.
         const end = airNow?.end;
@@ -693,7 +716,7 @@ export function FlightMap({ track, height, colorAt, marker, pitch, lineStyle, pa
         }
       }
       // Keep running while gliding to the cursor, while chasing, or while the stork is chosen (wings, nest and thermal storks move).
-      st.frame = st.dur > 0 || stork || ch.on ? requestAnimationFrame(tick) : 0;
+      st.frame = st.dur > 0 || stork || ch.on || rotorSpin > 0.02 ? requestAnimationFrame(tick) : 0;
       if (!st.frame) st.prevT = 0;
     };
     tickRef.current = tick;

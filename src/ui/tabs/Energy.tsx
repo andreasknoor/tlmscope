@@ -13,6 +13,8 @@ import { PhaseLegend } from "./Overview";
 import { CapacityInput } from "./CapacityInput";
 import { ConsumptionCard, EfficiencyCard } from "./ratings";
 import { PowerBoxSection, TurbineSection } from "./Engine";
+import { RotorSection } from "./Rotor";
+import { isHeli } from "@/core/analysis";
 
 function Gauge({ pct }: { pct: number }) {
   const level = rate(pct, THRESHOLDS.batteryUsedPct)!;
@@ -55,10 +57,13 @@ export function EnergyTab() {
   const powerSeries = useMemo(() => (power ? [{ data: power.watts, color: "--s-5", unit: "W", digits: 0, fill: 0.1 }] : []), [power]);
   const flight = a.kind === "flight" && p;
   // Turbine models: the turbine and the fuel instead of battery charge and motor current.
-  if (a.turbine.available) return <TurbineSection />;
+  // Helicopters: the rotor first; height per charge means nothing for them.
+  const heli = isHeli(a.session);
+  if (a.turbine.available) return <>{heli && <RotorSection />}<TurbineSection /></>;
 
   return (
     <>
+      {heli && <RotorSection />}
       <div className="grid g4">
         {u && u.usedPct !== null ? (
           <div className="card rating">
@@ -70,7 +75,7 @@ export function EnergyTab() {
         ) : <Tile label={t("rating.used")} value={u ? num(loc, u.usedMah, 0) : "–"} unit={u ? "\u00a0mAh" : ""} />}
         {flight && a.consumption ? <ConsumptionCard a={a} /> : <Tile label={t("rating.consumption")} value={p?.mahPerMin != null ? num(loc, p.mahPerMin, 0) : "–"} unit={p?.mahPerMin != null ? "\u00a0mAh/min" : ""}
           sub={!flight ? t("energy.onlyFlights") : p.mahPerMin != null ? t("energy.needsOtherFlights", { min: COMPARE_MIN_FLIGHTS, n: a.baseline?.counts.mahPerMin ?? 0 }) : undefined} />}
-        {flight && a.efficiency ? <EfficiencyCard a={a} /> : <Tile label={t("rating.efficiency")} value="–"
+        {heli ? null : flight && a.efficiency ? <EfficiencyCard a={a} /> : <Tile label={t("rating.efficiency")} value="–"
           sub={!flight ? t("energy.onlyFlights") : p.basis !== "height" ? t("energy.needsHeight") : p.mPer100mAh != null ? t("energy.needsOtherFlights", { min: COMPARE_MIN_FLIGHTS, n: a.baseline?.counts.efficiency ?? 0 }) : undefined} />}
         <Tile label={t("overview.motorTime")} value={clock(p?.motorSecs ?? 0)} unit={"\u00a0min"} sub={`max ${num(loc, maxA, 1)}\u00a0A${maxW ? ` · ${num(loc, maxW, 0)}\u00a0W` : ""}`} />
       </div>
@@ -87,8 +92,8 @@ export function EnergyTab() {
           readout={(i) => `${num(loc, power.volts[i], 1)}\u00a0V · ${num(loc, power.amps[i], 1)}\u00a0A · ${num(loc, power.watts[i], 0)}\u00a0W`} />
       )}
       <PowerBoxSection />
-      <MoreHint items={[g.has(rpmId) && t("more.rpm"), flight && p.climbs.length > 0 && t("more.perMah", { unit: U.u("height") })]} />
-      {g.has(rpmId) && (
+      <MoreHint items={[!heli && g.has(rpmId) && t("more.rpm"), flight && p.climbs.length > 0 && t("more.perMah", { unit: U.u("height") })]} />
+      {!heli && g.has(rpmId) && (
         <div className="lv-more"><LineChart syncKey={e!.key} title={t(rpmId === "rpm_shaft" ? "energy.rpmShaft" : "energy.rpm")} series={rpm} height={130} yFormat={(x) => rpmId === "rpm_shaft" ? axisNum(loc, x) : `${axisNum(loc, x / 1000)}k`} extra={<div className="sub">{t(rpmId === "rpm_shaft" ? "energy.rpmShaftHint" : "energy.rpmHint")}</div>} /></div>
       )}
       {flight && p.climbs.length > 0 && (

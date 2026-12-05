@@ -2,6 +2,7 @@ import { isGpsHeight } from "../model/normalise.ts";
 import type { Session } from "../model/types.ts";
 import { Grid, maxOf, medianOf, minOf, sumOf, type Series } from "./grid.ts";
 import { withNeeds, type Result } from "./requirements.ts";
+import { isHeli, ROTOR, ROTOR_CHANNELS, rotorTurning } from "./rotor.ts";
 import { isSimulator } from "./simulator.ts";
 
 export type SessionKind = "flight" | "ground-test" | "powered-on" | "transmitter-only" | "simulator";
@@ -12,8 +13,8 @@ export type SessionKind = "flight" | "ground-test" | "powered-on" | "transmitter
  * sinks too fast for a glide (see `maxGlideSinkRate`).
  */
 export type PhaseKind = "ground" | "motor" | "powered" | "glide" | "lift" | "unpowered";
-/** Where the airborne time of a flight comes from. */
-export type FlightBasis = "height" | "gps" | "motion";
+/** Where the airborne time of a flight comes from. "rotor": a helicopter's time with the rotor spooled up (rotor time). */
+export type FlightBasis = "height" | "gps" | "motion" | "rotor";
 
 export interface Phase { kind: PhaseKind; start: number; end: number }
 /** One run of the motor (pauses up to `motorGapS` included) and the height it gained. */
@@ -163,11 +164,15 @@ export function classify(session: Session, g = new Grid(session)): SessionKind {
   if (![...session.channels.values()].some((c) => !c.source.transmitter)) return "transmitter-only";
   // The transmitter flew a simulator through a dongle: a link report but nothing from a model.
   if (isSimulator(session)) return "simulator";
+  // A helicopter flies when its rotor turns long enough: most heli logs have no height, GPS or rotation rates,
+  // and a hover low over the field would not count by height.
+  const rotor = isHeli(session) ? rotorTurning(g, motorOn(g, true)) : null;
+  if (rotor && rotor.secs >= ROTOR.flightMinS) return "flight";
   const alt = usableAltitude(g);
   if (alt) {
     if ((maxOf(alt) ?? 0) > FLIGHT.flightAltitudeM) return "flight";
   } else if (count(gpsMoving(g)) >= FLIGHT.flightGroundSpeedS || count(moving(g)) >= FLIGHT.motionMinS) return "flight";
-  if (motorOn(g).some(Boolean)) return "ground-test";
+  if (motorOn(g).some(Boolean) || rotor?.secs) return "ground-test";
   return "powered-on";
 }
 
@@ -188,22 +193,26 @@ function runs<T>(labels: T[]): { kind: T; start: number; end: number }[] {
  */
 export function groundPauses(g: Grid, basis: FlightBasis, alt: Series | null, motor: boolean[], start: number, end: number): boolean[] {
   const flying = basis === "gps" ? gpsMoving(g) : basis === "motion" ? moving(g) : null;
-  const still = (i: number) => !motor[i] && (basis === "height" ? (alt?.[i] ?? Infinity) <= FLIGHT.airborneAltitudeM : flying !== null && !flying[i]);
+  // Rotor time: the motor array includes the spooled rotor, and a stop of `ROTOR.pauseS` already ends it.
+  const still = (i: number) => !motor[i] && (basis === "rotor" || (basis === "height" ? (alt?.[i] ?? Infinity) <= FLIGHT.airborneAltitudeM : flying !== null && !flying[i]));
+  const minS = basis === "rotor" ? ROTOR.pauseS : FLIGHT.groundPauseS;
   const out = new Array<boolean>(g.n).fill(false);
   for (let i = start; i <= end; i++) {
     if (!still(i)) continue;
     let j = i;
     while (j + 1 <= end && still(j + 1)) j++;
-    if (j - i + 1 >= FLIGHT.groundPauseS) for (let k = i; k <= j; k++) out[k] = true;
+    if (j - i + 1 >= minS) for (let k = i; k <= j; k++) out[k] = true;
     i = j;
   }
   return out;
 }
 
 /** First and last second of the airborne time, by the given basis. */
-function airWindow(g: Grid, basis: FlightBasis, alt: Series | null): [number | null, number | null] {
+function airWindow(g: Grid, basis: FlightBasis, alt: Series | null, motor: boolean[]): [number | null, number | null] {
   let s: number | null = null, e: number | null = null;
-  if (basis === "height") {
+  if (basis === "rotor") {
+    motor.forEach((m, i) => { if (m) { s ??= i; e = i; } });
+  } else if (basis === "height") {
     for (let i = 0; i < g.n; i++) if ((alt![i] ?? -Infinity) > FLIGHT.airborneAltitudeM) { s ??= i; e = i; }
   } else if (basis === "gps") {
     gpsMoving(g)!.forEach((m, i) => { if (m) { s ??= i; e = i; } });
@@ -230,15 +239,22 @@ function airWindow(g: Grid, basis: FlightBasis, alt: Series | null): [number | n
  * no climbs, lift or glide; the phases are then only motor on and off.
  */
 export function flightProfile(session: Session, g = new Grid(session)): Result<FlightProfile> {
-  return withNeeds(session, [motorChannels, ["altitude", "ground_speed", ...ROTATION]], () => {
+  const heli = isHeli(session);
+  // A helicopter needs only its motor or rotor data: the rotor time stands in for height, GPS and rotation rates.
+  const needs = heli ? [[...motorChannels, ...ROTOR_CHANNELS]] : [motorChannels, ["altitude", "ground_speed", ...ROTATION]];
+  return withNeeds(session, needs, () => {
     const n = g.n;
-    const alt = usableAltitude(g);
+    const heightAlt = usableAltitude(g);
     const gpsHeight = isGpsHeight(g.channel("altitude")) ? g.get("altitude") : null;
-    const basis: FlightBasis = alt ? "height" : gpsMoving(g) && count(gpsMoving(g)) >= FLIGHT.flightGroundSpeedS ? "gps" : "motion";
+    const rotor = heli ? rotorTurning(g, motorOn(g, true)) : null;
+    const byRotor = rotor !== null && rotor.secs >= ROTOR.flightMinS;
+    // With rotor time the height is only shown (highest point), never used for phases, climbs or lift.
+    const alt = byRotor ? null : heightAlt;
+    const basis: FlightBasis = byRotor ? "rotor" : alt ? "height" : gpsMoving(g) && count(gpsMoving(g)) >= FLIGHT.flightGroundSpeedS ? "gps" : "motion";
     const climb = alt ? g.get("climb_rate") : new Array<number | null>(n).fill(null);
     const amps = g.get("motor_current");
     const kind = classify(session, g);
-    const motor = motorOn(g, true);
+    const motor = rotor ? motorOn(g, true).map((m, i) => m || rotor.spooled[i]) : motorOn(g, true);
 
     const smoothedClimb: Series = Array.from({ length: n }, (_, i) => {
       let s = 0, c = 0;
@@ -246,7 +262,7 @@ export function flightProfile(session: Session, g = new Grid(session)): Result<F
       return c ? s / c : null;
     });
 
-    const [airStart, airEnd] = kind === "flight" ? airWindow(g, basis, alt) : [null, null];
+    const [airStart, airEnd] = kind === "flight" ? airWindow(g, basis, alt, motor) : [null, null];
     const paused = airStart === null ? null : groundPauses(g, basis, alt, motor, airStart, airEnd!);
 
     // motor pauses up to motorGapS belong to the same motor run
@@ -343,8 +359,8 @@ export function flightProfile(session: Session, g = new Grid(session)): Result<F
       kind, basis, n, motor,
       motorSecs: airStart === null ? motor.filter(Boolean).length : motorRuns.reduce((s, r) => s + motor.slice(r.start, r.end + 1).filter(Boolean).length, 0),
       motorRuns,
-      maxAltitudeM: alt ? maxOf(alt) : gpsHeight ? maxOf(gpsHeight.map((v, i) => (airStart === null || (i >= airStart && i <= airEnd!) ? v : null))) : null,
-      heightSource: alt ? "sensor" : gpsHeight ? "gps" : null,
+      maxAltitudeM: heightAlt ? maxOf(heightAlt) : gpsHeight ? maxOf(gpsHeight.map((v, i) => (airStart === null || (i >= airStart && i <= airEnd!) ? v : null))) : null,
+      heightSource: heightAlt ? "sensor" : gpsHeight ? "gps" : null,
       airStart, airEnd, airtimeS,
       phases, phaseAt, climbs, lifts,
       liftGainM: lifts.reduce((s, l) => s + Math.max(0, l.gainM), 0),

@@ -1,6 +1,6 @@
 import { ChannelSet } from "../../model/builder.ts";
 import { normaliseSession, toSessionCounter } from "../../model/normalise.ts";
-import type { BatteryIdentity, LogAdapter, LogFile, ParseWarning, RawFieldStat, RawStream, Session } from "../../model/types.ts";
+import type { AircraftKind, BatteryIdentity, LogAdapter, LogFile, ParseWarning, RawFieldStat, RawStream, Session } from "../../model/types.ts";
 import { readBlocks, PACKET_SIZE, type RawSession } from "./blocks.ts";
 import { ascii, bcdLe, hex, u16le } from "./bytes.ts";
 import { addShaftRpm, rpmSettings } from "./rpm.ts";
@@ -34,6 +34,8 @@ export function isModelHeader(h: Uint8Array): boolean {
   return (h[4] === 0x10 && h[5] === 0x27) || ((h[2] & 0x0f) <= 4 && (h[3] & 0x0f) === 0 && readName(h) !== null);
 }
 const MAX_MODEL_TYPE = 4;
+/** The model type as a kind of aircraft; type 4 is not understood and stays unknown. */
+const AIRCRAFT: Record<number, AircraftKind> = { 0: "plane", 1: "heli", 2: "glider", 3: "multirotor" };
 
 /**
  * The name starts at byte 6, or at byte 8 after two other bytes (02 20, 00 10, 40 C2, 20 00 … seen).
@@ -283,6 +285,7 @@ function parseSession(data: Uint8Array, rs: RawSession, warnings: ParseWarning[]
     start: { utcMs: startMs, zone: "utc" },
     durationS: firstTick !== null && lastTick !== null ? tickS === 0.01 ? Math.max(0, lastTick - firstTick) / 100 : Math.max(0, lastTick - firstTick) * tickS : 0,
     modelName,
+    ...(modelType !== null && AIRCRAFT[modelType] ? { aircraft: AIRCRAFT[modelType] } : {}),
     source: { format: FORMAT },
     channels,
     raw,

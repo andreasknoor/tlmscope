@@ -133,7 +133,7 @@ export const de: Content = {
         {
           h2: "Erst ausprobieren?",
           blocks: [
-            { t: "p", text: "Lade auf der [Startseite](home) die Demo: ein Segler mit GPS und Thermik und ein 3D-Flieger mit Flugmodi, harten Figuren und Höhe aus GPS. Zusammen zeigen sie jede Ansicht." },
+            { t: "p", text: "Lade auf der [Startseite](home) die Demo: ein Segler mit GPS und Thermik, ein 3D-Flieger mit Flugmodi, harten Figuren und Höhe aus GPS, ein Turbinenjet und ein Hubschrauber mit Governor und Rotorzeit. Zusammen zeigen sie jede Ansicht." },
             { t: "p", text: "Was die Zahlen bedeuten, steht in [Spektrum-Telemetrie verstehen](page:understand). Die Liste der getesteten Sender findest du unter [Unterstützte Sender und Sensoren](page:radios)." },
           ],
         },
@@ -216,6 +216,19 @@ export const de: Content = {
           h2: "Zeit in der Luft und Gesamtflugzeit",
           blocks: [
             { t: "p", text: "Die Zeit in der Luft kommt aus der Höhe, aus der GPS-Geschwindigkeit oder, ohne beides, aus Motor und Bewegung des Modells; diese Schätzung ist mit „ca.“ markiert. Pausen von zwei Minuten oder mehr am Boden zwischen zwei Flügen einer Sitzung zählen nicht. Über der Sitzungsliste addiert TLMscope die Zeit in der Luft der geladenen Flüge, je Modell, wenn eines gewählt ist, mit „≈“ markiert, wenn ein Teil geschätzt ist." },
+          ],
+        },
+        {
+          h2: "Hubschrauber: Rotorzeit, Kopfdrehzahl und Servo-Stromversorgung",
+          blocks: [
+            { t: "p", text: "Die meisten Heli-Logs haben weder Vario noch GPS. TLMscope erkennt einen Hubschrauber am Modelltyp, der im Sender eingestellt ist, und zählt dann die **Rotorzeit** als Flugzeit: die Zeit mit hochgefahrenem Rotor, Schweben eingeschlossen, so wie der Timer eines Heli-Piloten zählt. Pausen ab 20 Sekunden zählen nicht." },
+            { t: "ul", items: [
+              "**Kopfdrehzahl:** Sind Polzahl und Übersetzung in den Telemetrie-Einstellungen des Senders eingetragen, meldet ein Smart-Regler die Drehzahl des Rotors. Ohne diese Angaben steht im Log nur die elektrische Drehzahl des Motors, und TLMscope weist darauf hin.",
+              "**Governor:** die Drehzahlen, die der Governor gehalten hat (eine je Flugphase), und jeder Einbruch um mehr als 6 % unter die Drehzahl davor und danach, meist bei einem harten Pitch-Stoß. Nicht bewertet: Wie weit ein Governor einbrechen darf, hängt vom Modell ab.",
+              "**Servo-Stromversorgung unter Last:** Heli-Servos ziehen kurz sehr hohe Ströme. Die tiefste BEC- oder Empfängerspannung mit hochgefahrenem Rotor und jeder Einbruch ab 0,3 V zeigen eine schwache Stromversorgung, bevor es zum Brownout kommt.",
+              "**Höchster Strom und höchste Leistung** des Motors und der Akkuverbrauch je Flug.",
+            ] },
+            { t: "p", text: "Mit einem GPS-Sensor zeigt die 3D-Wiedergabe einen Hubschrauber mit drehenden Rotoren. Die Fluglage wird aus dem Flugweg geschätzt: Im Schwebeflug bleibt er waagrecht, 3D-Figuren wie Flips oder Tic-Tocs sind nicht zu sehen." },
           ],
         },
         {
@@ -425,6 +438,9 @@ export const de: Content = {
           { t: "p", text: "Ja, nach einem Besuch mit Internet:" },
           { t: "ol", items: ["Öffne TLMscope einmal mit Internet.", "Warte, bis unten **Funktioniert offline** steht.", "Ab dann öffnet es sich auch ohne Verbindung, zum Beispiel auf dem Flugplatz."] },
           { t: "p", text: "Auf iPhone und iPad füge TLMscope zum Home-Bildschirm hinzu, damit Safari es behält. Nur die Karte im Tab „Flugweg“ braucht Internet." },
+        ] },
+        { id: "hubschrauber", q: "Funktioniert TLMscope auch für Hubschrauber?", a: [
+          { t: "p", text: "Ja. Ist im Sender der Modelltyp Hubschrauber eingestellt, zählt TLMscope die Rotorzeit als Flugzeit, auch ohne Vario oder GPS, und zeigt Kopfdrehzahl, Governor-Einbrüche unter Last und die Servo-Stromversorgung. Die [Telemetrie-Seite](page:understand) erklärt die Werte." },
         ] },
         { id: "app-installieren", q: "Wie installiere ich TLMscope auf Handy oder Laptop?", a: [
           { t: "p", text: "TLMscope läuft im Browser, deshalb gibt es nichts aus einem App Store zu laden. Du kannst es trotzdem wie eine App hinzufügen:" },

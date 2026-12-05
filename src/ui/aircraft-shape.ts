@@ -1,15 +1,31 @@
-import { FLIGHT } from "../core/analysis/flight.ts";
+import { FLIGHT, type FlightProfile } from "../core/analysis/flight.ts";
 import type { Grid } from "../core/analysis/grid.ts";
+import { headspeedRef, rotorChannel } from "../core/analysis/rotor.ts";
+import type { AircraftKind } from "../core/model/types.ts";
 
 /** Shape of the model in the replay when the marker style is "Aircraft". */
-export type AircraftShape = "plane" | "jet";
+export type AircraftShape = "plane" | "jet" | "heli";
 
 /**
- * The jet for sessions with turbine data, the plane for everything else. Fuel flow or a PowerBox alone do not
- * count: petrol and glow models have them too. Format-neutral: only channel ids, nothing from a file header.
+ * The helicopter for sessions of a helicopter (never the jet: a turbine helicopter is still a helicopter), the jet
+ * for sessions with turbine data, the plane for everything else. Fuel flow or a PowerBox alone do not count:
+ * petrol and glow models have them too. Format-neutral: channel ids and the session's kind of aircraft.
  */
-export function aircraftShape(has: (id: string) => boolean): AircraftShape {
+export function aircraftShape(has: (id: string) => boolean, aircraft?: AircraftKind): AircraftShape {
+  if (aircraft === "heli") return "heli";
   return has("turbine.rpm") || has("turbine.egt") ? "jet" : "plane";
+}
+
+/**
+ * How fast the helicopter's rotors turn in the replay per second, 0…1: the rotor speed against the typical headspeed,
+ * or without a speed reading 1 while the motor runs.
+ */
+export function rotorSpin(g: Grid, p: FlightProfile | null): number[] {
+  const id = rotorChannel(g);
+  if (!id) return p ? p.motor.map((m) => (m ? 1 : 0)) : [];
+  const rpm = g.get(id);
+  const ref = headspeedRef(rpm);
+  return rpm.map((x) => (ref === null || x === null ? 0 : Math.max(0, Math.min(1, x / ref))));
 }
 
 /**

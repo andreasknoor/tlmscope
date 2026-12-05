@@ -1,5 +1,6 @@
 "use client";
 
+import { maxOf } from "@/core/analysis/grid";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { Legend, Tile, MoreHint } from "../bits";
@@ -8,6 +9,8 @@ import { Strip } from "../charts/Strip";
 import { axisNum, cssVar, duration, num } from "../format";
 import { useStore, useUnits } from "../store";
 import { RxCard, StyleCard, TempCard } from "./ratings";
+import { ServoSection } from "./Rotor";
+import { isHeli } from "@/core/analysis";
 
 const MODE_COLORS = ["--s-alt", "--s-motor", "--s-4", "--s-lift", "--s-5"];
 const DISABLED_COLOR = "--s-ground";
@@ -36,6 +39,10 @@ export function AircraftTab() {
     { id: "rx_voltage", color: "--s-alt", label: t("aircraft.receiver") },
     { id: "bec_voltage", color: "--s-motor", label: t("aircraft.becOut") },
   ].filter((s) => g.has(s.id)).map((s) => ({ data: g.get(s.id, "min"), color: s.color, unit: "V", digits: 2, label: s.label })), [g, t]);
+  // High-voltage systems (7.4–8.4 V) need a higher scale than the classic 4.8–6 V.
+  const powerMax = Math.max(6.5, ...power.map((s) => Math.ceil(((maxOf(s.data) ?? 0) + 0.2) * 2) / 2));
+  // Helicopters: the servo power under load is a key value, shown without "Show details".
+  const heli = isHeli(a.session);
   const load = useMemo(() => [{ data: g.magnitudeMax(["accel.x", "accel.y", "accel.z"]), color: "--s-4", unit: "g", digits: 1 }], [g]);
   const fm = g.get("flight_mode", "last");
   const modes = [...new Set(fm.filter((x): x is number => x !== null))].sort();
@@ -71,8 +78,9 @@ export function AircraftTab() {
       </div>
       {temps.length > 0 && <LineChart syncKey={e!.key} title={t("rating.temps")} series={temps} height={160} yMin={U.v("temp", 0)!} yFormat={(x) => `${axisNum(loc, x)}\u00a0${U.u("temp")}`}
         extra={<Legend items={temps.map((s) => [`var(${s.color})`, s.label, true])} />} />}
-      <MoreHint items={[stab.uses.some((u) => u.gain && u.gain.some((x) => x !== 0)) && t("more.gains"), power.length > 0 && t("more.rxVoltage"), g.has("accel.x") && t("more.loads"), modes.length > 0 && t("more.modes")]} />
-      {power.length > 0 && <div className="lv-more"><LineChart syncKey={e!.key} title={t("rating.rx")} series={power} height={140} yMin={4} yMax={6.5}
+      {heli && <ServoSection />}
+      <MoreHint items={[stab.uses.some((u) => u.gain && u.gain.some((x) => x !== 0)) && t("more.gains"), !heli && power.length > 0 && t("more.rxVoltage"), g.has("accel.x") && t("more.loads"), modes.length > 0 && t("more.modes")]} />
+      {power.length > 0 && <div className={heli ? "" : "lv-more"}><LineChart syncKey={e!.key} title={t("rating.rx")} series={power} height={140} yMin={4} yMax={powerMax}
         yFormat={(x) => `${num(loc, x, 1)}\u00a0V`} bands={[{ from: 4, to: 4.8, color: "--crit", alpha: 0.1 }]}
         extra={<Legend items={power.map((s) => [`var(${s.color})`, s.label, true])} />} /></div>}
       {g.has("accel.x") && <div className="lv-more"><LineChart syncKey={e!.key} title={t("aircraft.load")} series={load} phases={a.kind === "flight" ? p?.phases : null} height={140} yFormat={(x) => `${axisNum(loc, x)} g`} /></div>}

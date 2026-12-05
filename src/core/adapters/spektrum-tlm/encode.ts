@@ -12,10 +12,10 @@ export function header(bytes: number[]): Uint8Array {
   return b;
 }
 
-/** Model block as an NX8 writes it; `slot` is the model memory (1-based). */
-export function modelHeader(name: string, slot = 2): Uint8Array {
+/** Model block as an NX8 writes it; `slot` is the model memory (1-based), `type` the model type (0 airplane, 1 helicopter, 2 sailplane, 3 multirotor). */
+export function modelHeader(name: string, slot = 2, type = 0): Uint8Array {
   const text = Array.from(name.slice(0, 23), (c) => c.charCodeAt(0) & 0x7f);
-  return header([slot - 1, 0x00, 0xb2, 0x00, 0x10, 0x27, 0x02, 0x20, ...text]);
+  return header([slot - 1, type, 0xb2, 0x00, 0x10, 0x27, 0x02, 0x20, ...text]);
 }
 
 export function sensorHeader(id: number, secondary = id): Uint8Array {

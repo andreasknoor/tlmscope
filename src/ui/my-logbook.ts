@@ -25,7 +25,7 @@ export interface BookSession {
   /** Flight: time estimated from motor and movement (no height or GPS). */
   est?: boolean;
   /** Flight: where the time in the air comes from (missing in entries stored by 2.9). */
-  src?: "height" | "gps" | "motion";
+  src?: "height" | "gps" | "motion" | "rotor";
   /** Name of the file the session was last seen in. */
   file: string;
 }
@@ -76,7 +76,7 @@ export function parseLogbook(raw: unknown): MyLogbook {
       const b: BookSession = { start: x.start, dur: x.dur, model, kind: x.kind, s: x.s, file };
       if (x.kind === "simulator" && isTime(x.c)) b.c = x.c;
       if (x.kind === "flight" && x.est === true) b.est = true;
-      if (x.kind === "flight" && (x.src === "height" || x.src === "gps" || x.src === "motion")) b.src = x.src;
+      if (x.kind === "flight" && (x.src === "height" || x.src === "gps" || x.src === "motion" || x.src === "rotor")) b.src = x.src;
       out.sessions[sessionKey(b.start, b.dur)] = b;
       if (!out.models[model]) out.models[model] = { name: null, on: true };
     }

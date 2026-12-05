@@ -117,6 +117,45 @@ export function jetMesh(): Mesh {
   ]);
 }
 
+const BLADE: V = [0.3, 0.3, 0.33];
+
+/** Top of the helicopter's rotor mast and the tail rotor's hub (on the left of the fin), where the rotors turn. */
+export const HELI_MAST: V = [0, 0, 0.14];
+export const HELI_TAIL_ROTOR: V = [-0.66, 0.03, 0.09];
+
+/**
+ * Helicopter for the replay, rotor diameter = 1: cabin with a canopy, slim tail boom with fin and stabiliser,
+ * mast and skids. The rotors are separate meshes (`heliRotorMeshes`), so they can turn.
+ */
+export function heliMesh(): Mesh {
+  const strut = (x: number, side: 1 | -1) => box(x - 0.012, x + 0.012, side * 0.05, side * 0.07, -0.12, -0.05);
+  return buildMesh([
+    box(-0.14, 0.2, -0.065, 0.065, -0.06, 0.08, 0.8, 0.5),
+    paint(box(0.06, 0.21, -0.05, 0.05, -0.02, 0.06, 1, 0.45), CANOPY),
+    box(-0.66, -0.12, -0.018, 0.018, 0.0, 0.035, 0.55, 1, 0.01),
+    fin([[-0.58, 0.03], [-0.66, 0.16], [-0.7, 0.16], [-0.68, 0.03]], 0.012),
+    plate([[-0.48, 0], [-0.5, 0.09], [-0.55, 0.09], [-0.55, -0.09], [-0.5, -0.09]], 0.02, 0.01),
+    box(-0.015, 0.015, -0.015, 0.015, 0.08, HELI_MAST[2]),
+    strut(0.1, 1), strut(0.1, -1), strut(-0.07, 1), strut(-0.07, -1),
+    box(-0.16, 0.2, 0.06, 0.08, -0.135, -0.12, 1, 1),
+    box(-0.16, 0.2, -0.08, -0.06, -0.135, -0.12, 1, 1),
+  ]);
+}
+
+/** Main rotor (two blades and the hub, turning about z) and tail rotor (turning about y), each around its own hub. */
+export function heliRotorMeshes(): { main: Mesh; tail: Mesh; disc: Mesh } {
+  const ring = (r: number): [number, number][] => [...Array(20).keys()].map((k) => [r * Math.cos((k / 20) * 2 * Math.PI), r * Math.sin((k / 20) * 2 * Math.PI)]);
+  return {
+    main: buildMesh([
+      paint(plate([[0.5, -0.022], [0.5, 0.022], [-0.5, 0.022], [-0.5, -0.022]], 0, 0.008), BLADE),
+      box(-0.035, 0.035, -0.025, 0.025, -0.012, 0.012),
+    ]),
+    tail: buildMesh([paint(box(-0.008, 0.008, -0.004, 0.004, -0.09, 0.09), BLADE)]),
+    // The blur of the spinning rotor: a thin disc.
+    disc: buildMesh([paint(plate(ring(0.5), 0, 0.002), BLADE)]),
+  };
+}
+
 /** Exhaust glow: a cone one unit long from the origin backwards (−x), to be stretched with the thrust. */
 export function glowMesh(): Mesh {
   return buildMesh([box(-1, 0, -0.026, 0.026, -0.026, 0.026, 0.2, 1)]);

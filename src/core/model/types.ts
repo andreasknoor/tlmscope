@@ -117,6 +117,9 @@ export interface ParseWarning {
   offset?: number;
 }
 
+/** Kind of aircraft. Helicopters get their own flight time (rotor time), rotor analysis and replay model. */
+export type AircraftKind = "plane" | "heli" | "glider" | "multirotor";
+
 export interface Session {
   /** Position in the file, starting at 0. */
   index: number;
@@ -129,6 +132,8 @@ export interface Session {
   /** Seconds from the first to the last sample. */
   durationS: number;
   modelName: string | null;
+  /** Kind of aircraft where the file says so (Spektrum: the model type set at the transmitter); absent when unknown. */
+  aircraft?: AircraftKind;
   source: { format: string; device?: string };
   channels: Map<ChannelId, Channel>;
   raw: RawStream[];

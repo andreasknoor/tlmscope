@@ -133,7 +133,7 @@ export const en: Content = {
         {
           h2: "Want to try it first?",
           blocks: [
-            { t: "p", text: "Load the demo on the [home page](home): a glider with GPS and a thermal, and a 3D plane with flight modes, hard aerobatics and height from GPS. Together they show every view." },
+            { t: "p", text: "Load the demo on the [home page](home): a glider with GPS and a thermal, a 3D plane with flight modes, hard aerobatics and height from GPS, a turbine jet and a helicopter with governor and rotor time. Together they show every view." },
             { t: "p", text: "To find out what the numbers mean, read [Understand your Spektrum telemetry](page:understand). For the list of tested transmitters, see [Supported transmitters and sensors](page:radios)." },
           ],
         },
@@ -216,6 +216,19 @@ export const en: Content = {
           h2: "Time in the air and total flight time",
           blocks: [
             { t: "p", text: "The time in the air comes from the height, or from the GPS speed, or, without either, from the motor and the model's movement; that last estimate is marked “about”. Pauses of two minutes or more on the ground between two flights of one session do not count. Above the session list, TLMscope adds up the time in the air of the loaded flights, per model when one is chosen, marked “≈” when part of it is estimated." },
+          ],
+        },
+        {
+          h2: "Helicopters: rotor time, headspeed and servo power",
+          blocks: [
+            { t: "p", text: "Most helicopter logs have no vario and no GPS. TLMscope knows a helicopter by the model type set at the transmitter, and then counts the **rotor time** as the flight time: the time with the rotor spooled up, hovering included, as a heli pilot's timer counts it. Stops of 20 seconds or more do not count." },
+            { t: "ul", items: [
+              "**Headspeed:** with the pole count and the gear ratio set in the transmitter's telemetry settings, a Smart ESC reports the rotor's speed. Without them the log has only the motor's electrical speed, and TLMscope says so.",
+              "**Governor:** the speeds the governor held (one per flight mode stage) and every sag of more than 6 % below the speed around it, usually a hard pitch input. Not rated: how far a governor may sag depends on the model.",
+              "**Servo power under load:** helicopter servos draw high currents for short moments. The lowest BEC or receiver voltage with the rotor spooled up and every drop of 0.3 V or more show a weak power supply before it browns out.",
+              "**Highest current and power** of the motor, and the charge used per flight.",
+            ] },
+            { t: "p", text: "With a GPS sensor the 3D replay shows a helicopter with turning rotors. Its attitude is estimated from the path, so a hover stays level and 3D figures such as flips or tic-tocs do not show." },
           ],
         },
         {
@@ -425,6 +438,9 @@ export const en: Content = {
           { t: "p", text: "Yes, after one visit with internet:" },
           { t: "ol", items: ["Open TLMscope once with internet.", "Wait until the footer says **Works offline**.", "From then on it also opens without a connection, for example at the flying field."] },
           { t: "p", text: "On iPhone and iPad, add TLMscope to the home screen so Safari keeps it. Only the map in the Flight path tab needs internet." },
+        ] },
+        { id: "helicopters", q: "Does TLMscope work for helicopters?", a: [
+          { t: "p", text: "Yes. When the model type at the transmitter is set to helicopter, TLMscope counts the rotor time as the flight time, also without a vario or GPS, and shows the headspeed, the governor's sags under load and the servo power. The [telemetry guide](page:understand) explains the values." },
         ] },
         { id: "install-app", q: "How do I install TLMscope on my phone or laptop?", a: [
           { t: "p", text: "TLMscope runs in the browser, so there is nothing to download from an app store. You can still add it like an app:" },

@@ -4,6 +4,7 @@ import { analyseLogs, batteryUse, withCapacities, type Result } from "../analysi
 import { DEMO_3D_GAINS, DEMO_3D_HOLD_AT_S, DEMO_3D_MODEL } from "./demo-3d.ts";
 import { demoFileTlm } from "./demo-file.ts";
 import { DEMO_HOME, demoFlightTlm } from "./demo-flight.ts";
+import { DEMO_HELI_AUTO, DEMO_HELI_BEC_LOW, DEMO_HELI_MODEL, DEMO_HELI_SAGS, DEMO_HELI_STAGES } from "./demo-heli.ts";
 import { DEMO_JET_HOME, DEMO_JET_MODEL, DEMO_JET_TANK_ML, DEMO_JET_WIND_MS, simulateJet } from "./demo-jet.ts";
 
 const value = <T>(r: Result<T>): T => {
@@ -95,14 +96,15 @@ describe("synthetic demo flight (end-to-end, including GPS)", () => {
   });
 });
 
-describe("demo file: glider, the 3D model's bench run and flight, then the jet", () => {
+describe("demo file: glider, the 3D model's bench run and flight, the jet, then the helicopter", () => {
   const log = parseLog(demoFileTlm(), "demo-flight.TLM");
-  const [glider, bench, flight, jet] = analyseLogs([log]).sessions;
+  const [glider, bench, flight, jet, heli] = analyseLogs([log]).sessions;
 
-  it("holds four sessions of three models", () => {
+  it("holds five sessions of four models", () => {
     expect(log.warnings).toEqual([]);
-    expect(log.sessions.map((s) => s.modelName)).toEqual(["Demo Glider", DEMO_3D_MODEL, DEMO_3D_MODEL, DEMO_JET_MODEL]);
-    expect([glider.kind, bench.kind, flight.kind, jet.kind]).toEqual(["flight", "ground-test", "flight", "flight"]);
+    expect(log.sessions.map((s) => s.modelName)).toEqual(["Demo Glider", DEMO_3D_MODEL, DEMO_3D_MODEL, DEMO_JET_MODEL, DEMO_HELI_MODEL]);
+    expect([glider.kind, bench.kind, flight.kind, jet.kind, heli.kind]).toEqual(["flight", "ground-test", "flight", "flight", "flight"]);
+    expect(log.sessions.map((s) => s.aircraft)).toEqual(["plane", "plane", "plane", "plane", "heli"]);
     expect((flight.session.start.utcMs! - glider.session.start.utcMs!) / 60_000).toBeCloseTo(60, 0);
   });
 
@@ -220,6 +222,46 @@ describe("demo file: glider, the 3D model's bench run and flight, then the jet",
       expect(l.strongSignal!.perMinute).toBeGreaterThan(20);
       expect(l.fades.b!).toBeGreaterThan(5 * l.fades.a!);
       expect(l.moveRemote).toEqual(["b"]);
+    });
+  });
+
+  describe("helicopter", () => {
+    it("flies by rotor time: no vario, height from the GPS only", () => {
+      const p = value(heli.profile);
+      expect(p.basis).toBe("rotor");
+      expect(p.heightSource).toBe("gps");
+      // From the start of the spool-up (throttle hold off) to the touchdown after the autorotation.
+      expect(p.airStart!).toBeGreaterThanOrEqual(15);
+      expect(p.airStart!).toBeLessThan(25);
+      expect(p.airEnd!).toBeGreaterThanOrEqual(DEMO_HELI_AUTO.land - 1);
+      expect(p.airEnd!).toBeLessThan(DEMO_HELI_AUTO.land + 15);
+      expect(p.lifts).toEqual([]);
+      expect(p.climbs).toEqual([]);
+    });
+
+    it("finds the headspeed, both governor stages and the sags of the pitch punches", () => {
+      const r = value(heli.rotor);
+      expect(r.channel).toBe("rpm_shaft");
+      expect(r.stages.map((x) => Math.round(x.rpm / 50) * 50)).toEqual([...DEMO_HELI_STAGES]);
+      expect(r.dips.map((d) => d.at)).toEqual(DEMO_HELI_SAGS.map((x) => x.at));
+      expect(r.deepest!.dropPct).toBeGreaterThan(9);
+      expect(r.deepest!.dropPct).toBeLessThan(12);
+      expect(r.spoolUps).toBe(1);
+    });
+
+    it("shows the BEC drop under servo load and uses about 70 % of the battery", () => {
+      const sv = value(heli.rotor).servo!;
+      expect(sv.channel).toBe("bec_voltage");
+      expect(sv.minAt).toBe(DEMO_HELI_BEC_LOW.at);
+      expect(sv.minV).toBeCloseTo(DEMO_HELI_BEC_LOW.v, 1);
+      expect(sv.dips.length).toBeGreaterThanOrEqual(4);
+      const used = value(heli.batteryUse).usedPct!;
+      expect(used).toBeGreaterThan(60);
+      expect(used).toBeLessThan(80);
+    });
+
+    it("leaves the planes without a rotor analysis", () => {
+      expect([glider, bench, flight, jet].map((a) => a.rotor.available)).toEqual([false, false, false, false]);
     });
   });
 });

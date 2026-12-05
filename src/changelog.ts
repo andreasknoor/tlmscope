@@ -20,6 +20,14 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.44", date: "2026-12-05", changes: [
+    ["new", "Helicopters: the rotor time counts as flight time, also without a vario or GPS.", "highlight"],
+    ["new", "Helicopters: headspeed, governor stages and every sag of the rotor speed under load.", "highlight"],
+    ["new", "Helicopters: the BEC and receiver voltage under servo load, with every drop.", "highlight"],
+    ["new", "Helicopters fly as a helicopter in the 3D replay, the rotors turning with the rotor speed.", "highlight"],
+    ["new", "The demo adds a 550-size helicopter in the Rhön, with governor sags, a BEC drop and an autorotation.", "highlight"],
+    ["new", "The guide explains helicopter telemetry."],
+  ] },
   { version: "2.43", date: "2026-12-05", changes: [["fix", "The comparison page adds DataExplorer and updates Log Explorer."]] },
   { version: "2.42", date: "2026-12-05", changes: [["fix", "Turbine models show their fuel and exhaust instead of empty battery and temperature cards."]] },
   { version: "2.41", date: "2026-12-04", changes: [["new", "The demo glider and the 3D plane now fly in the Rhön, near the Wasserkuppe."]] },

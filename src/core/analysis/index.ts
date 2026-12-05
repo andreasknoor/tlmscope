@@ -6,6 +6,7 @@ import { altitudeFlat, circling, classify, flightProfile, type Circling, type Fl
 import { track, type Track } from "./gps.ts";
 import { stabilization, type Stabilization } from "./stabilization.ts";
 import { thermals, type Thermals } from "./thermals.ts";
+import { rotor, type RotorAnalysis } from "./rotor.ts";
 import { turbine, type TurbineAnalysis } from "./turbine.ts";
 import { Grid, medianOf } from "./grid.ts";
 import { dataIssues, loads, moments, receiverPower, temperatures, type DataIssue, type Loads, type Moment, type ReceiverPower, type Temperatures } from "./health.ts";
@@ -35,6 +36,8 @@ export interface SessionAnalysis {
   loads: Result<Loads>;
   /** Turbine run and fuel; only for sessions with turbine data. */
   turbine: Result<TurbineAnalysis>;
+  /** Headspeed, governor, current peaks and servo power; only for helicopters with a rotor speed. */
+  rotor: Result<RotorAnalysis>;
   /** Time per set of stabilization functions (AS3X, SAFE, heading hold, off). */
   stabilization: Stabilization;
   issues: DataIssue[];
@@ -82,6 +85,7 @@ export function analyseSession(session: Session, opts: AnalysisOptions = {}): Se
     receiverPower: receiverPower(session, p && kind === "flight" ? p : null),
     loads: ld,
     turbine: turbine(session, p && kind === "flight" ? p : null, grid),
+    rotor: rotor(session, p, grid),
     stabilization: stabilization(grid, p && kind === "flight" ? p : null),
     issues: dataIssues(session, kind, opts.batteryExpected ?? false, altitudeFlat(session, grid)),
     moments: p && kind === "flight" ? moments(p, grid, { circling: val(circ), loads: val(ld), signal: val(signal), link: val(link) }) : [],
@@ -194,4 +198,6 @@ export { batteryAgeing, AGEING, type Ageing, type AgeingPoint } from "./ageing.t
 export type { Thermal, Thermals, ThermalCircle } from "./thermals.ts";
 export type { SimulatorTime } from "./simulator.ts";
 export type { TurbineAnalysis, TurbineFuel } from "./turbine.ts";
+export { isHeli, ROTOR } from "./rotor.ts";
+export type { RotorAnalysis, RotorDip, ServoPower, ServoDip } from "./rotor.ts";
 export type { SessionKind, FlightProfile, Circling, Track, LinkAnalysis, SignalAnalysis, BatteryUse, BatteryCondition, ChargeEstimate, CellBalance, Temperatures, ReceiverPower, Loads, DataIssue, Moment, Result };

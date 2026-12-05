@@ -22,6 +22,13 @@ const SPAN = 2;
 const MIN_MOVE_M = 2;
 const MAX_CLIMB = 60;
 const MAX_BANK = 70;
+/**
+ * A helicopter does not point its nose along a climb: it tilts forward with the speed over ground (up to
+ * `HELI_MAX_TILT` degrees, `HELI_TILT_PER_MS` per m/s) and banks gently. A hover stays level.
+ */
+const HELI_MAX_TILT = 12;
+const HELI_TILT_PER_MS = 0.8;
+const HELI_MAX_BANK = 30;
 
 const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
 /** Difference b − a of two courses, in −180…180. */
@@ -34,8 +41,8 @@ function nearest(east: Series, i: number, to: number): number {
   return -1;
 }
 
-/** `east`/`north` in metres per second (null without a fix), `height` in metres per second. */
-export function attitudeFromPath(east: Series, north: Series, height: Series): Attitude {
+/** `east`/`north` in metres per second (null without a fix), `height` in metres per second; `heli` for a helicopter's attitude. */
+export function attitudeFromPath(east: Series, north: Series, height: Series, heli = false): Attitude {
   const n = east.length;
   const heading: (number | null)[] = new Array(n).fill(null);
   const climb: number[] = new Array(n).fill(0);
@@ -49,7 +56,8 @@ export function attitudeFromPath(east: Series, north: Series, height: Series): A
     if (dist < MIN_MOVE_M) continue;
     heading[i] = ((Math.atan2(de, dn) * 180) / Math.PI + 360) % 360;
     const ha = height[a], hb = height[b];
-    if (ha !== null && hb !== null) climb[i] = clamp((Math.atan2(hb - ha, dist) * 180) / Math.PI, MAX_CLIMB);
+    if (heli) climb[i] = -Math.min(HELI_MAX_TILT, (dist / (b - a)) * HELI_TILT_PER_MS);
+    else if (ha !== null && hb !== null) climb[i] = clamp((Math.atan2(hb - ha, dist) * 180) / Math.PI, MAX_CLIMB);
   }
   // Carry the last known course through slow or missing seconds, and back-fill the start.
   const first = heading.findIndex((h) => h !== null);
@@ -61,7 +69,7 @@ export function attitudeFromPath(east: Series, north: Series, height: Series): A
     if (heading[i] === null || east[i - 1] === null || east[i + 1] === null) continue;
     const rate = (turn(filled[i - 1], filled[i + 1]) / 2) * (Math.PI / 180); // rad/s, positive = right turn
     const speed = Math.hypot(east[i + 1]! - east[i - 1]!, north[i + 1]! - north[i - 1]!) / 2;
-    raw[i] = clamp((Math.atan((speed * rate) / G) * 180) / Math.PI, MAX_BANK);
+    raw[i] = clamp((Math.atan((speed * rate) / G) * 180) / Math.PI, heli ? HELI_MAX_BANK : MAX_BANK);
   }
   // A short average keeps the bank from flickering with GPS noise.
   const bank = raw.map((_, i) => {
