@@ -483,7 +483,7 @@ export const de: Content = {
         ] },
         { q: "Gibt es eine Alternative zu TLM Viewer?", a: [
           { t: "p", text: "Ja. Die wichtigsten Möglichkeiten:" },
-          { t: "ul", items: ["**TLM Viewer:** ein bewährtes, quelloffenes Windows-Programm mit Export nach CSV und KML.", "**TLMscope:** kostenlos, läuft im Browser auf jedem Gerät, erklärt jeden Flug in einfachen Worten und exportiert die Sitzungsliste als CSV.", "**Log Explorer:** ein kostenpflichtiges Desktop-Programm, das auch andere Fernsteuersysteme liest."] },
+          { t: "ul", items: ["**TLM Viewer:** ein bewährtes, quelloffenes Windows-Programm mit Export nach CSV und KML.", "**TLMscope:** kostenlos, läuft im Browser auf jedem Gerät, erklärt jeden Flug in einfachen Worten und exportiert die Sitzungsliste als CSV.", "**Log Explorer:** ein kostenpflichtiges Desktop-Programm, das auch andere Fernsteuersysteme liest.", "**DataExplorer:** ein kostenloses, quelloffenes Desktop-Programm für Ladegeräte, Logger und viele Telemetriesysteme; Spektrum-Logs nur als CSV, die aus TLM-Dateien erzeugt wurde."] },
           { t: "p", text: "Siehe [Spektrum-TLM-Viewer im Vergleich](page:compare)." },
         ] },
       ],
@@ -491,17 +491,18 @@ export const de: Content = {
 
     compare: {
       title: "Spektrum TLM Viewer im Vergleich: Browser oder Desktop",
-      description: "TLMscope im Browser im Vergleich mit TLM Viewer und Log Explorer für Spektrum-Logs: Plattformen, Preis, Funktionen, Einsatz.",
+      description: "TLMscope im Browser im Vergleich mit TLM Viewer, Log Explorer und DataExplorer für Spektrum-Logs: Plattformen, Preis, Funktionen, Einsatz.",
       h1: "Spektrum-TLM-Viewer im Vergleich",
-      lead: "Es gibt mehrere Wege, ein Spektrum-Telemetrie-Log anzusehen. Das ist ein fairer Überblick mit den Stärken jeder Möglichkeit. Angaben zu anderen Werkzeugen stammen von deren eigenen Produktseiten und Versionshinweisen, Stand November 2026, und können sich ändern. Die anderen Programme haben wir nicht selbst installiert und getestet.",
+      lead: "Es gibt mehrere Wege, ein Spektrum-Telemetrie-Log anzusehen. Das ist ein fairer Überblick mit den Stärken jeder Möglichkeit. Angaben zu anderen Werkzeugen stammen von deren eigenen Produktseiten, Versionshinweisen und Handbüchern, Stand Dezember 2026, und können sich ändern. Die anderen Programme haben wir nicht selbst installiert und getestet.",
       sections: [
         {
           h2: "Die Möglichkeiten",
           blocks: [
             { t: "table", head: ["Möglichkeit", "Wie es läuft", "Plattformen", "Gut zu wissen"], rows: [
-              ["**TLMscope**", "Im Browser, nichts zu installieren", "Jeder aktuelle Browser: Windows, macOS, Linux, Android, iOS", "Kostenlos, kein Konto, die Dateien bleiben auf deinem Gerät. Deutsch und Englisch. Verständliche Zusammenfassungen und Bewertungen, Diagramme, GPS-Karte mit 3D-Wiedergabe, Akku-Alterung über mehrere Flüge, Flugmodi und Stabilisierung, Gesamtflugzeit je Modell, CSV-Export der Sitzungsliste. Liest nur Spektrum-Logs. Kein Export der Rohdaten, kein KML."],
+              ["**TLMscope**", "Im Browser, nichts zu installieren", "Jeder aktuelle Browser: Windows, macOS, Linux, Android, iOS", "Kostenlos, kein Konto, die Dateien bleiben auf deinem Gerät. Deutsch und Englisch. Verständliche Zusammenfassungen und Bewertungen, Diagramme, GPS-Karte mit 3D-Wiedergabe, Akku-Alterung über mehrere Flüge, Flugmodi und Stabilisierung, Gesamtflugzeit je Modell, ein optionales Logbuch über alle Dateien, CSV-Export der Sitzungsliste. Funktioniert nach dem ersten Besuch auch offline. Liest nur Spektrum-Logs. Kein Export der Rohdaten, kein KML."],
               ["**[TLM Viewer](https://www.tlmviewer.com)**", "Desktop-Programm zum Herunterladen", "Windows; auf dem Mac nur über einen Windows-Emulator, nicht auf Android, laut seiner Dokumentation", "Ein langjähriges kostenloses Werkzeug, seit August 2026 Open Source (AGPLv3) mit [Quellcode auf GitHub](https://github.com/DroneTales/TLMViewer). Diagramme, Rohdaten der Sensoren, Bearbeiten von Sitzungen, Export als CSV, KML (Google Earth) und TLM. Liest alte und beschädigte Log-Formate und viele weitere Sensoren, zum Beispiel Turbinen, Verbrenner, PowerBox und Crossfire. Nur auf Englisch."],
-              ["**[Log Explorer](https://phaedradg.itch.io/ethos-log-explorer)**", "Desktop-Programm für Windows, kostenpflichtig, mit Android-Begleit-App", "Windows und Android; macOS und Linux nennt die Produktseite", "Ab 10 $ (zahle, was du willst), mit einem Lizenzschlüssel, der an die Windows-Hardware-ID gebunden ist. Liest FrSky-Ethos- und OpenTX-Logs und laut Versionshinweisen seit v3.0 auch Spektrum- und Jeti-Logs. Führt eine Bibliothek je Modell mit Notizen und Tags, vergleicht Flüge, verfolgt den Akku-Innenwiderstand über die Zeit, verknüpft Videodateien und exportiert ein Overlay-Video mit Transparenz. Außerdem Kostenverwaltung, Wetter und Modelldateien, was nicht zu TLMscope gehört."],
+              ["**[Log Explorer](https://phaedradg.itch.io/ethos-log-explorer)**", "Desktop-Programm, kostenpflichtig, mit Android-Begleit-App", "Windows, macOS und Linux (Downloads auf der Produktseite) und Android", "Ab 10 $ (zahle, was du willst), mit einem Lizenzschlüssel; unter Windows ist er an die Hardware-ID gebunden. Liest FrSky-Ethos- und OpenTX-Logs und laut Versionshinweisen seit v3.0 auch Spektrum- und Jeti-Logs. Führt eine Bibliothek je Modell mit Notizen und Tags, vergleicht Flüge, verfolgt den Akku-Innenwiderstand über die Zeit, verknüpft Videodateien und exportiert ein Overlay-Video mit Transparenz. Außerdem Kostenverwaltung, Wetter und Modelldateien, was nicht zu TLMscope gehört."],
+              ["**[DataExplorer](https://www.nongnu.org/dataexplorer/)**", "Desktop-Programm zum Herunterladen (Java inklusive)", "Windows, macOS, Linux", "Kostenlos und Open Source (GPL), Deutsch und Englisch. Eine bewährte Werkbank für rund 50 Geräte: Ladegeräte (viele live über USB aufgezeichnet), Logger wie UniLog und JLog und Telemetrie von HoTT, Jeti, Futaba, Multiplex, Weatronic und OpenTX. Kurven mit Messwerkzeugen, Statistik, Kurvenvergleich über mehrere Aufnahmen, Verlauf über viele Dateien je Akku oder Modell, Export als CSV und KMZ (Google Earth). Öffnet keine .TLM-Dateien: Laut Handbuch liest es Spektrum-Daten als CSV, die aus TLM-Dateien erzeugt wurde, zum Beispiel mit TLM Viewer."],
               ["Code-Bibliotheken und kleine Projekte", "Code für Entwickler", "Unterschiedlich", "Zum Beispiel ein Ruby-Paket und ein Android-Reader auf GitHub. Nützlich, um eigene Werkzeuge zu bauen; das Android-Projekt beschreibt sich selbst als in früher Entwicklung."],
             ] },
           ],
@@ -512,8 +513,9 @@ export const de: Content = {
             { t: "ul", items: [
               "Nimm **TLMscope**, wenn du schnell eine verständliche Antwort auf „Was ist in diesem Flug passiert?“ willst, auf jedem Gerät, ohne etwas zu installieren oder Daten hochzuladen.",
               "Nimm **TLM Viewer**, wenn du unter Windows arbeitest und die Rohdaten (CSV) oder den Flugweg (KML) exportieren oder Logs bearbeiten und wieder speichern willst.",
-              "Nimm **Log Explorer**, wenn du mehrere Funksysteme fliegst, eine Bibliothek mit Flügen je Modell und Notizen führen, Flüge nebeneinander vergleichen oder Overlay-Videos machen willst. Preis und Windows-Lizenz sind die Kosten.",
-              "Nutze beide: Sie lesen dieselben Dateien. Beides sind unabhängige Projekte; keines stammt von Spektrum.",
+              "Nimm **Log Explorer**, wenn du mehrere Funksysteme fliegst, eine Bibliothek mit Flügen je Modell und Notizen führen, Flüge nebeneinander vergleichen oder Overlay-Videos machen willst. Preis und Lizenz sind die Kosten.",
+              "Nimm **DataExplorer**, wenn du auch Ladegeräte aufzeichnest oder HoTT, Jeti oder andere Systeme fliegst und gern mit Kurven und Statistik arbeitest. Für Spektrum braucht es zuerst eine CSV aus einem anderen Programm.",
+              "Kombiniere sie: TLMscope, TLM Viewer und Log Explorer lesen dieselben .TLM-Dateien. Alle sind unabhängige Projekte; keines stammt von Spektrum.",
             ] },
           ],
         },
@@ -535,7 +537,7 @@ export const de: Content = {
             { t: "ul", items: [
               "Bisher sind nur Logs von NX- und iX-Sendern getestet. Siehe [Unterstützte Sender und Sensoren](page:radios).",
               "Der CSV-Export hat eine Zeile je Sitzung (Datum, Zeiten, Funkverbindung, Akku). Einen Export der Rohdaten und KML für Google Earth gibt es nicht.",
-              "Es gibt keinen Flugvergleich, keine Bibliothek über mehrere Besuche hinweg und keine Notizen oder Tags. Log Explorer hat all das.",
+              "Es gibt keinen Vergleich eines Flugs mit einem anderen und keine Notizen oder Tags; das optionale Logbuch hält über alle Dateien nur die Flug- und Simulatorzeiten fest. Log Explorer hat eine vollständige Bibliothek, und Log Explorer und DataExplorer vergleichen beide Flüge.",
               "Log Explorer liest mehr Funksysteme. Seine Spektrum-Unterstützung ist neuer als die für FrSky, und wir haben beide Programme nicht mit derselben Logdatei verglichen.",
               "Es liest nur Spektrum-Logs; EdgeTX-Logs sind geplant.",
             ] },
@@ -545,9 +547,10 @@ export const de: Content = {
       faq: [
         { q: "Welcher Viewer ist der beste für Spektrum-TLM-Dateien?", a: [
           { t: "p", text: "Das hängt davon ab, was du brauchst:" },
-          { t: "ul", items: ["**TLMscope** ist der schnellste Weg, einen Flug auf jedem Gerät zu verstehen, im Browser und ohne Installation.", "**TLM Viewer** passt zu Windows-Nutzern, die Rohdaten nach CSV oder den Flugweg nach Google Earth exportieren wollen.", "**Log Explorer** passt zu Piloten, die mehrere Fernsteuersysteme fliegen und eine Flugbibliothek möchten."] },
+          { t: "ul", items: ["**TLMscope** ist der schnellste Weg, einen Flug auf jedem Gerät zu verstehen, im Browser und ohne Installation.", "**TLM Viewer** passt zu Windows-Nutzern, die Rohdaten nach CSV oder den Flugweg nach Google Earth exportieren wollen.", "**Log Explorer** passt zu Piloten, die mehrere Fernsteuersysteme fliegen und eine Flugbibliothek möchten.", "**DataExplorer** passt zu Piloten, die auch Ladegeräte und andere Telemetriesysteme aufzeichnen und eine kostenlose Desktop-Werkbank wollen."] },
         ] },
         { q: "Kann ich Spektrum-TLM-Dateien online ansehen?", a: "Ja. TLMscope ist ein Online-TLM-Viewer: Seite öffnen, .TLM-Datei ablegen, und die Flüge erscheinen. Die Datei wird in deinem Browser gelesen und nicht auf einen Server hochgeladen." },
+        { q: "Kann DataExplorer Spektrum-TLM-Dateien öffnen?", a: "Nicht direkt. Laut Handbuch liest DataExplorer Spektrum-Daten als CSV-Dateien, die vorher mit einem anderen Programm aus TLM-Dateien erzeugt wurden, etwa mit TLM Viewer unter Windows. TLMscope öffnet die .TLM-Datei selbst, im Browser." },
         { q: "Läuft TLM Viewer auf dem Mac?", a: "Laut seiner Dokumentation ist TLM Viewer ein Windows-Programm, das auf dem Mac nur über einen Windows-Emulator läuft. TLMscope läuft auf dem Mac direkt in Safari, Chrome oder Firefox." },
       ],
     },
