@@ -20,6 +20,11 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  { version: "2.45", date: "2026-12-05", changes: [
+    ["new", "Every model shows its kind of aircraft as a pictogram: plane, glider, jet, helicopter or multirotor.", "highlight"],
+    ["new", "The model picker shows the pictograms and the number of sessions, grouped by kind of aircraft."],
+    ["new", "Helicopter flights name their rotor time in the title."],
+  ] },
   { version: "2.44", date: "2026-12-05", changes: [
     ["new", "Helicopters: the rotor time counts as flight time, also without a vario or GPS.", "highlight"],
     ["new", "Helicopters: headspeed, governor stages and every sag of the rotor speed under load.", "highlight"],

@@ -17,6 +17,7 @@ import { Inventory } from "./views/Inventory";
 import { SessionView } from "./views/SessionView";
 import { Start } from "./views/Start";
 import { useStore, useUnits, type Entry, type Model } from "./store";
+import { MODEL_TYPES, TypeGlyph, type ModelType } from "./aircraft-icons";
 import { FeedbackButton, FeedbackLink, OfflineBadge, SettingsButton, useAirtime } from "./bits";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { track } from "./analytics";
@@ -33,7 +34,10 @@ export const KIND_COLOR: Record<string, string> = { flight: "var(--s-alt)", "gro
 
 /** Coloured square of a model; the name is always shown next to it. */
 export function ModelBadge({ model, large = false }: { model: Model; large?: boolean }) {
-  return <span className={`mbadge${large ? " lg" : ""}`} style={{ background: model.color }} aria-hidden="true" />;
+  const t = useTranslations("app.type");
+  // A known kind of aircraft: its pictogram on a tile in the model colour; otherwise the colour square.
+  if (!model.type) return <span className={`mbadge${large ? " lg" : ""}`} style={{ background: model.color }} aria-hidden="true" />;
+  return <span className={`ticon${large ? " lg" : ""}`} style={{ background: model.color }} title={t(model.type)} aria-hidden="true"><TypeGlyph type={model.type} /></span>;
 }
 
 /** Model name, or "Unknown model" for sessions without one. */
@@ -42,17 +46,97 @@ export function useModelName() {
   return (m: Model) => m.name ?? t("app.unknownModel");
 }
 
-/** Dropdown that limits the session list to one model. Option values carry a prefix, because a session without a name has the key "". */
+/**
+ * Dropdown that limits the session list to one model: each model with its type pictogram, grouped by kind of aircraft
+ * when the files hold more than one kind (a native select cannot show the pictograms). A listbox with the keyboard:
+ * ↑ ↓ Home End move, Enter or Space choose, Escape closes.
+ */
 export function ModelSelect({ id, count }: { id: string; count?: (key: string | null) => number }) {
   const t = useTranslations();
   const { models, modelFilter, setModelFilter } = useStore();
   const modelName = useModelName();
-  const n = (k: string | null) => (count ? ` (${count(k)})` : "");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  /** Where the list opens: fixed to the window, so the scrolling sidebar does not cut it off. */
+  const [place, setPlace] = useState<React.CSSProperties>({});
+  const box = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Grouped by kind when there is more than one; models of unknown kind last.
+  const kinds = [...new Set(models.map((m) => m.type))];
+  const grouped = kinds.length > 1;
+  const order: (ModelType | null)[] = [...MODEL_TYPES, null];
+  const groups = grouped ? order.filter((k) => kinds.includes(k)).map((k) => ({ kind: k, models: models.filter((m) => m.type === k) })) : [{ kind: null, models }];
+  const options: (Model | null)[] = [null, ...groups.flatMap((g) => g.models)];
+  const current = models.find((m) => m.key === modelFilter) ?? null;
+  const n = (k: string | null) => (count ? count(k) : null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (ev: PointerEvent) => { if (!box.current?.contains(ev.target as Node)) setOpen(false); };
+    // Scrolling the page or the sidebar (not the list itself) or resizing would leave the list behind: it closes.
+    const away = (ev: Event) => { if (!listRef.current?.contains(ev.target as Node)) setOpen(false); };
+    const shut = () => setOpen(false);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("scroll", away, true);
+    window.addEventListener("resize", shut);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("scroll", away, true); window.removeEventListener("resize", shut); };
+  }, [open]);
+  useEffect(() => {
+    if (open) listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+  const choose = (m: Model | null) => { setModelFilter(m ? m.key : null); setOpen(false); };
+  const openList = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) {
+      const below = window.innerHeight - r.bottom - 12, above = r.top - 12;
+      const down = below >= 220 || below >= above;
+      setPlace({ position: "fixed", left: r.left, width: r.width, ...(down ? { top: r.bottom + 4, maxHeight: Math.min(420, below) } : { bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(420, above) }) });
+    }
+    setActive(Math.max(0, options.indexOf(current)));
+    setOpen(true);
+  };
+  const onKey = (ev: React.KeyboardEvent) => {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(ev.key)) { ev.preventDefault(); openList(); }
+      return;
+    }
+    const last = options.length - 1;
+    const move: Record<string, number> = { ArrowDown: Math.min(last, active + 1), ArrowUp: Math.max(0, active - 1), Home: 0, End: last };
+    if (ev.key in move) { ev.preventDefault(); setActive(move[ev.key]); }
+    else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choose(options[active]); }
+    else if (ev.key === "Escape" || ev.key === "Tab") setOpen(false);
+  };
+  const option = (m: Model | null) => {
+    const i = options.indexOf(m);
+    return (
+      <div key={m?.key ?? "*"} id={`${id}-o${i}`} data-i={i} role="option" aria-selected={m === current} className={`msel-opt${i === active ? " act" : ""}`}
+        onPointerEnter={() => setActive(i)} onClick={() => choose(m)}>
+        {m ? <ModelBadge model={m} /> : null}
+        <span className="nm">{m ? modelName(m) : t("app.allModels")}</span>
+        {n(m?.key ?? null) !== null && <span className="n num">{n(m?.key ?? null)}</span>}
+      </div>
+    );
+  };
   return (
-    <select id={id} aria-label={t("app.model")} value={modelFilter === null ? "*" : `m:${modelFilter}`} onChange={(ev) => setModelFilter(ev.target.value === "*" ? null : ev.target.value.slice(2))}>
-      <option value="*">{t("app.allModels")}{n(null)}</option>
-      {models.map((m) => <option key={m.key} value={`m:${m.key}`}>{modelName(m)}{n(m.key)}</option>)}
-    </select>
+    <div className="msel" ref={box}>
+      <button type="button" role="combobox" id={id} className="msel-btn" aria-label={t("app.model")} aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}-list`}
+        aria-activedescendant={open ? `${id}-o${active}` : undefined} onClick={() => (open ? setOpen(false) : openList())} onKeyDown={onKey}>
+        {current && <ModelBadge model={current} />}
+        <span className="nm">{current ? modelName(current) : t("app.allModels")}</span>
+        {n(modelFilter) !== null && <span className="n num">{n(modelFilter)}</span>}
+        <span className="chev" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="msel-list" id={`${id}-list`} role="listbox" aria-label={t("app.model")} ref={listRef} style={place}>
+          {option(null)}
+          {groups.map((g) => grouped ? (
+            <div key={g.kind ?? "?"} role="group" aria-label={t(`app.types.${g.kind ?? "unknown"}`)}>
+              <div className="msel-grp" aria-hidden="true">{t(`app.types.${g.kind ?? "unknown"}`)}</div>
+              {g.models.map(option)}
+            </div>
+          ) : g.models.map(option))}
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -1,5 +1,9 @@
 {
   "app": {
+    "type": { "plane": "Flugzeug", "glider": "Segler", "jet": "Jet", "heli": "Hubschrauber", "multirotor": "Multikopter" },
+    "types": { "plane": "Flugzeuge", "glider": "Segler", "jet": "Jets", "heli": "Hubschrauber", "multirotor": "Multikopter", "unknown": "Art unbekannt" },
+    "typePill": "{type} (Modelltyp im Sender)",
+    "rotorTime": "Rotorzeit {time}\u00a0min",
     "sessions": "Sitzungen",
     "batteries": "Akkus",
     "inventory": "Dateninventar",

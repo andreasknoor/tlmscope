@@ -8,7 +8,7 @@ import type { Entry } from "./store";
 
 const log = parseLog(new Uint8Array(readFileSync("public/demo/demo-flight.TLM")), "demo-flight.TLM");
 const a = analyseLogs([log]).sessions[0];
-const entry = (over: Partial<Entry> = {}): Entry => ({ key: "0-0", fileIndex: 0, file: log, a, startMs: Date.UTC(2026, 5, 14, 14, 4, 30), batteryLetter: "A", model: { key: "demo", name: "Demo Glider", color: "", sessions: 1 }, ...over });
+const entry = (over: Partial<Entry> = {}): Entry => ({ key: "0-0", fileIndex: 0, file: log, a, startMs: Date.UTC(2026, 5, 14, 14, 4, 30), batteryLetter: "A", model: { key: "demo", name: "Demo Glider", color: "", sessions: 1, type: null }, ...over });
 const p = a.profile.available ? a.profile.value : null;
 
 describe("CSV text cells", () => {
@@ -55,7 +55,7 @@ describe("session list CSV", () => {
   });
 
   it("leaves the time empty when the file has none, and keeps hostile names harmless", () => {
-    const hostile = entry({ startMs: null, model: { key: "x", name: "=cmd|' /C calc'!A0", color: "", sessions: 1 } });
+    const hostile = entry({ startMs: null, model: { key: "x", name: "=cmd|' /C calc'!A0", color: "", sessions: 1, type: null } });
     const cells = sessionCsv([hostile], "en").replace(/^\uFEFF/, "").split("\r\n")[1];
     expect(cells.startsWith(`'=cmd`)).toBe(true);
     expect(cells.split(",")[SESSION_COLUMNS.indexOf("date")]).toBe("");

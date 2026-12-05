@@ -1,5 +1,6 @@
 "use client";
 
+import type { ModelType } from "./aircraft-icons";
 import { useTranslations } from "next-intl";
 import { createContext, useContext, useMemo } from "react";
 import type { LogsAnalysis, SessionAnalysis } from "@/core/analysis";
@@ -25,6 +26,8 @@ export interface Model {
   name: string | null;
   /** CSS colour of the model's badge. */
   color: string;
+  /** Kind of aircraft (most common among its sessions), shown as the pictogram in the badge; null when the files do not say. */
+  type: ModelType | null;
   /** Number of sessions of this model. */
   sessions: number;
 }

@@ -146,7 +146,7 @@ export function demoGliderSession(): { headers: Uint8Array[]; records: EncodedRe
     }
   });
   recs.sort((a, b) => a.tick - b.tick);
-  const headers = [modelHeader("Demo Glider"), ...[0x20, 0x42, 0x40, 0x14, 0x1a, 0x16, 0x17].map((id) => sensorHeader(id)), sensorHeader(0x02, 0x7e)];
+  const headers = [modelHeader("Demo Glider", 2, 2), ...[0x20, 0x42, 0x40, 0x14, 0x1a, 0x16, 0x17].map((id) => sensorHeader(id)), sensorHeader(0x02, 0x7e)];
   return { headers, records: recs };
 }
 

@@ -182,6 +182,26 @@ code { font-family: var(--code); font-size: .9em; background: var(--sunken); pad
 .alsoin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px; }
 .alsoin-m { display: inline-flex; align-items: center; gap: 6px; }
 .mbadge.lg { width: 18px; height: 18px; border-radius: 5px; }
+/* Model badge with the kind of aircraft: a white pictogram on a tile in the model colour, the size of the badge box. */
+.ticon { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 4px; color: #fff; }
+.ticon svg { width: 12px; height: 12px; display: block; }
+.ticon.lg { width: 28px; height: 28px; border-radius: 7px; }
+.ticon.lg svg { width: 20px; height: 20px; }
+.typepill { display: inline-flex; align-items: center; gap: 6px; }
+/* Model dropdown: a button and a listbox with the badges (a native select cannot show them). */
+.msel { position: relative; min-width: 0; flex: 1; }
+.msel-btn { width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.mpicker .msel-btn { background: var(--surface); }
+.msel-btn .nm, .msel-opt .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.msel-btn .n, .msel-opt .n { margin-left: auto; color: var(--ink-3); font-weight: 400; font-size: 12.5px; }
+.msel-btn .chev { color: var(--ink-3); font-weight: 400; }
+.msel-btn .n + .chev { margin-left: 0; }
+.msel-btn .nm + .chev { margin-left: auto; }
+.msel-list { position: fixed; z-index: 60; max-height: 420px; overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 26px rgba(0, 0, 0, .18); }
+.msel-opt { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.msel-opt.act { background: var(--accent-soft); }
+.msel-opt[aria-selected="true"] .nm { font-weight: 700; color: var(--accent); }
+.msel-grp { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 600; padding: 8px 8px 2px; }
 .mfilter { display: flex; flex-direction: column; gap: 5px; }
 .mfilter label { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
 .mfilter select, .mpicker select { width: 100%; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); color: var(--ink); font-weight: 600; }

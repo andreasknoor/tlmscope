@@ -20,6 +20,7 @@ import { HOME_META } from "@/seo/site";
 import { MAP_DEFAULTS, readMapPrefs } from "./map-prefs";
 import { requestJump } from "./charts/sync";
 import { decide, EMPTY_LOGBOOK, mergeLogbook, parseLogbook, pendingModels, readLogbook, record, setFileOn, writeLogbook, type MyLogbook } from "./my-logbook";
+import { modelType, sessionType } from "./aircraft-icons";
 import { isCapacity, MAX_BATTERY_NAME, StoreContext, type Detail, type Entry, type Model, type Settings, type SettingsTab, type Store, type Tab, type View } from "./store";
 
 const MESSAGES = { en, de };
@@ -174,12 +175,13 @@ export function App({ initialLocale = "en" }: { initialLocale?: Locale }) {
       let m = byKey.get(key);
       if (!m) {
         const color = key ? `var(${MODEL_COLORS[[...byKey.keys()].filter(Boolean).length % MODEL_COLORS.length]})` : "var(--ink-3)";
-        m = { key, name: name?.trim() || null, color, sessions: 0 };
+        m = { key, name: name?.trim() || null, color, sessions: 0, type: null };
         byKey.set(key, m);
       }
       m.sessions++;
       e.model = m;
     }
+    for (const m of byKey.values()) m.type = modelType(out.filter((e) => e.model === m).map((e) => sessionType(e.a.session)));
     return { entries: out, models: [...byKey.values()] };
   }, [analysis, files]);
 

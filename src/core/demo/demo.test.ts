@@ -104,7 +104,7 @@ describe("demo file: glider, the 3D model's bench run and flight, the jet, then 
     expect(log.warnings).toEqual([]);
     expect(log.sessions.map((s) => s.modelName)).toEqual(["Demo Glider", DEMO_3D_MODEL, DEMO_3D_MODEL, DEMO_JET_MODEL, DEMO_HELI_MODEL]);
     expect([glider.kind, bench.kind, flight.kind, jet.kind, heli.kind]).toEqual(["flight", "ground-test", "flight", "flight", "flight"]);
-    expect(log.sessions.map((s) => s.aircraft)).toEqual(["plane", "plane", "plane", "plane", "heli"]);
+    expect(log.sessions.map((s) => s.aircraft)).toEqual(["glider", "plane", "plane", "plane", "heli"]);
     expect((flight.session.start.utcMs! - glider.session.start.utcMs!) / 60_000).toBeCloseTo(60, 0);
   });
 

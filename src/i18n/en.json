@@ -1,5 +1,9 @@
 {
   "app": {
+    "type": { "plane": "Plane", "glider": "Glider", "jet": "Jet", "heli": "Helicopter", "multirotor": "Multirotor" },
+    "types": { "plane": "Planes", "glider": "Gliders", "jet": "Jets", "heli": "Helicopters", "multirotor": "Multirotors", "unknown": "Kind not known" },
+    "typePill": "{type} (model type at the transmitter)",
+    "rotorTime": "Rotor time {time}\u00a0min",
     "sessions": "Sessions",
     "batteries": "Batteries",
     "inventory": "Data inventory",

@@ -71,8 +71,10 @@ export function SessionView() {
           {e.startMs !== null && <div className="when">{dayLabel(loc, e.startMs)}, {timeLabel(loc, e.startMs)}</div>}
           <div className="sub">
             <span className="pill">
-              {e.a.kind === "flight" && p ? t("app.airtime", { time: airtime(p) }) : t("app.sessionDuration", { time: duration(loc, s.durationS) })}
+              {e.a.kind === "flight" && p ? t(p.basis === "rotor" ? "app.rotorTime" : "app.airtime", { time: airtime(p) }) : t("app.sessionDuration", { time: duration(loc, s.durationS) })}
             </span>
+            {/* Helicopters are measured by rotor time: say where the kind comes from. */}
+            {e.model.type === "heli" && s.aircraft === "heli" && <span className="pill typepill"><ModelBadge model={e.model} />{t("app.typePill", { type: t("app.type.heli") })}</span>}
             {e.batteryLetter ? <span className="pill">{batteryName(e)} · {t("app.cycles", { n: s.battery?.chargeCycles ?? "?" })}</span>
               // A turbine model has no flight battery to identify.
               : e.a.kind !== "transmitter-only" && e.a.kind !== "simulator" && !s.channels.has("turbine.rpm") ? <span className="pill">{t("app.batteryNotIdentified")}</span> : null}
