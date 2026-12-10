@@ -8,7 +8,7 @@ Files are read in your browser and never uploaded. Only the map for GPS logs loa
 
 **Open the app: [www.tlmscope.com](https://www.tlmscope.com)**, or try it with the built-in demo flight.
 
-![TLMscope showing the demo flight: summary sentence, key numbers and the height profile with motor climbs, lift and gliding](docs/images/overview.jpg)
+![TLMscope showing the demo glider's flight path: map with the 3D path coloured by phase, thermal centres, and the replay with live values below](docs/images/flight-path.jpg)
 
 > **Status:** working app, published on Vercel; every push to `main` goes live (see [the plan](docs/implementation-plan.md)). More screenshots are at the end of this page.
 
@@ -322,6 +322,10 @@ Sources: Spektrum `spektrumTelemetrySensors.h` structure layouts, the project's 
 
 ## Screenshots
 
-All screenshots show the synthetic demo flight, not real pilot data. The overview is at the top of this page.
+All screenshots show the synthetic demo flights, not real pilot data. The flight path is at the top of this page.
 
-![Flight path: map with the 3D path coloured by phase, thermal centres, and the replay controls below](docs/images/flight-path.jpg)
+![Overview of the demo glider: summary sentence, key numbers and the height profile with motor climbs, lift and gliding](docs/images/overview.jpg)
+
+![Overview of the 3D demo flight: height from GPS only, with the aerobatic sequences as peaks in the height profile](docs/images/3d-flight.jpg)
+
+![Motor and energy of the demo jet: turbine running time, hottest exhaust, fuel left and used, and the turbine speed over the flight](docs/images/jet-turbine.jpg)
